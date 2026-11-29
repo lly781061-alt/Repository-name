@@ -1,5 +1,4 @@
-
-name: Build APK
+name: Sync index.html
 
 on:
   push:
@@ -8,25 +7,19 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  package-html:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
+      - name: Verify index.html exists
+        run: |
+          test -f index.html
+          ls -lh index.html
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Upload APK artifact
+      - name: Upload index.html artifact
         uses: actions/upload-artifact@v4
         with:
-          name: sunbula-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: sunbula-index-html
+          path: index.html
