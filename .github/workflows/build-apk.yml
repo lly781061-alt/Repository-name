@@ -1,25 +1,216 @@
-name: Sync index.html
+name: Build Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 jobs:
-  package-html:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Verify index.html exists
+      - name: Unzip and locate project
         run: |
-          test -f index.html
-          ls -lh index.html
+          unzip -q "SunbulaWeb(1).zip" -d extracted_src
+          SETTINGS_PATH=$(find extracted_src \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -type f | head -n 1)
+          if [ -z "$SETTINGS_PATH" ]; then
+            echo "Android project settings file not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS_PATH")
+          cp -r "$PROJECT_DIR"/* .
 
-      - name: Upload index.html artifact
+      - name: Copy assets and patch UI
+        run: |
+          mkdir -p app/src/main/assets
+          INDEX_FILE=$(find extracted_src -name "index.html" -type f | head -n 1)
+          BRIDGE_FILE=$(find extracted_src -name "bridge.js" -type f | head -n 1)
+          if [ -n "$INDEX_FILE" ]; then
+            cp "$INDEX_FILE" app/src/main/assets/index.html
+          fi
+          if [ -n "$BRIDGE_FILE" ]; then
+            cp "$BRIDGE_FILE" app/src/main/assets/bridge.js
+          fi
+          python3 - << 'PY'
+          import re
+          from pathlib import Path
+
+          idx = Path("app/src/main/assets/index.html")
+          if idx.exists():
+              html = idx.read_text(encoding="utf-8", errors="ignore")
+              toast = "<script>(function(){window.alert=function(msg){try{var d=document.createElement('div');d.textContent=String(msg||'');d.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:#1e293b;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,0.25);max-width:90%;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove();},2400);}catch(e){}}})();</script>"
+              if "</body>" in html:
+                  html = html.replace("</body>", toast + "</body>", 1)
+              else:
+                  html = html + toast
+              idx.write_text(html, encoding="utf-8")
+
+          sf = Path("app/src/main/res/values/strings.xml")
+          if sf.exists():
+              txt = sf.read_text(encoding="utf-8", errors="ignore")
+              txt = re.sub(r'<string name="app_name">.*?</string>', '<string name="app_name">السنبلة</string>', txt, flags=re.S)
+              sf.write_text(txt, encoding="utf-8")
+
+          for grad_name in ["app/build.gradle.kts", "app/build.gradle"]:
+              gf = Path(grad_name)
+              if gf.exists():
+                  gtxt = gf.read_text(encoding="utf-8", errors="ignore")
+                  if "androidx.appcompat:appcompat" not in gtxt:
+                      if "dependencies {" in gtxt:
+                          gtxt = gtxt.replace("dependencies {", 'dependencies {\n    implementation("androidx.appcompat:appcompat:1.7.0")', 1)
+                      elif "dependencies{" in gtxt:
+                          gtxt = gtxt.replace("dependencies{", 'dependencies{\n    implementation("androidx.appcompat:appcompat:1.7.0")', 1)
+                  gf.write_text(gtxt, encoding="utf-8")
+          PY
+
+      - name: Configure MainActivity and AppBridge
+        run: |
+          python3 - << 'PY'
+          import re
+          from pathlib import Path
+
+          main_template = (
+              "package ___PKG___\n\n"
+              "import android.annotation.SuppressLint\n"
+              "import android.app.Activity\n"
+              "import android.os.Bundle\n"
+              "import android.webkit.WebChromeClient\n"
+              "import android.webkit.WebSettings\n"
+              "import android.webkit.WebView\n"
+              "import android.webkit.WebViewClient\n\n"
+              "class MainActivity : Activity() {\n"
+              "    @SuppressLint(\"SetJavaScriptEnabled\")\n"
+              "    override fun onCreate(savedInstanceState: Bundle?) {\n"
+              "        super.onCreate(savedInstanceState)\n"
+              "        try {\n"
+              "            val webView = WebView(this)\n"
+              "            setContentView(webView)\n"
+              "            webView.webViewClient = WebViewClient()\n"
+              "            webView.webChromeClient = WebChromeClient()\n"
+              "            val settings: WebSettings = webView.settings\n"
+              "            settings.javaScriptEnabled = true\n"
+              "            settings.domStorageEnabled = true\n"
+              "            settings.databaseEnabled = true\n"
+              "            settings.allowFileAccess = true\n"
+              "            settings.allowContentAccess = true\n"
+              "            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW\n"
+              "            try {\n"
+              "                webView.addJavascriptInterface(AppBridge(this), \"AndroidBridge\")\n"
+              "            } catch (_: Exception) {}\n"
+              "            webView.loadUrl(\"file:///android_asset/index.html\")\n"
+              "        } catch (_: Exception) {}\n"
+              "    }\n"
+              "}\n"
+          )
+
+          bridge_template = (
+              "package ___PKG___\n\n"
+              "import android.content.Context\n"
+              "import android.content.Intent\n"
+              "import android.net.Uri\n"
+              "import android.os.Environment\n"
+              "import android.provider.OpenableColumns\n"
+              "import android.webkit.JavascriptInterface\n"
+              "import android.widget.Toast\n"
+              "import java.io.File\n\n"
+              "class AppBridge(private val context: Context) {\n\n"
+              "    @JavascriptInterface\n"
+              "    fun showToast(message: String) {\n"
+              "        try {\n"
+              "            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()\n"
+              "        } catch (_: Exception) {}\n"
+              "    }\n\n"
+              "    @JavascriptInterface\n"
+              "    fun saveTextFile(fileName: String, content: String): String {\n"
+              "        return try {\n"
+              "            val safeName = fileName.replace(Regex(\"[^a-zA-Z0-9._-]\"), \"_\")\n"
+              "            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir\n"
+              "            if (!dir.exists()) dir.mkdirs()\n"
+              "            val outFile = File(dir, safeName)\n"
+              "            outFile.writeText(content, Charsets.UTF_8)\n"
+              "            outFile.absolutePath\n"
+              "        } catch (e: Exception) {\n"
+              "            \"\"\n"
+              "        }\n"
+              "    }\n\n"
+              "    @JavascriptInterface\n"
+              "    fun readTextFile(fileName: String): String {\n"
+              "        return try {\n"
+              "            val safeName = fileName.replace(Regex(\"[^a-zA-Z0-9._-]\"), \"_\")\n"
+              "            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir\n"
+              "            val file = File(dir, safeName)\n"
+              "            if (file.exists()) file.readText(Charsets.UTF_8) else \"\"\n"
+              "        } catch (e: Exception) {\n"
+              "            \"\"\n"
+              "        }\n"
+              "    }\n\n"
+              "    @JavascriptInterface\n"
+              "    fun getFileSize(uriString: String): Long {\n"
+              "        return try {\n"
+              "            val uri = Uri.parse(uriString)\n"
+              "            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->\n"
+              "                if (cursor.moveToFirst()) {\n"
+              "                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)\n"
+              "                    if (idx >= 0) cursor.getLong(idx) else 0L\n"
+              "                } else {\n"
+              "                    0L\n"
+              "                }\n"
+              "            } ?: 0L\n"
+              "        } catch (_: Exception) {\n"
+              "            0L\n"
+              "        }\n"
+              "    }\n\n"
+              "    @JavascriptInterface\n"
+              "    fun shareText(text: String, title: String = \"مشاركة\") {\n"
+              "        try {\n"
+              "            val intent = Intent(Intent.ACTION_SEND).apply {\n"
+              "                type = \"text/plain\"\n"
+              "                putExtra(Intent.EXTRA_SUBJECT, title)\n"
+              "                putExtra(Intent.EXTRA_TEXT, text)\n"
+              "                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)\n"
+              "            }\n"
+              "            context.startActivity(Intent.createChooser(intent, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))\n"
+              "        } catch (_: Exception) {}\n"
+              "    }\n"
+              "}\n"
+          )
+
+          for main_kt in Path("app/src/main").rglob("MainActivity.kt"):
+              txt = main_kt.read_text(encoding="utf-8", errors="ignore")
+              m = re.search(r"^\s*package\s+([A-Za-z0-9_.]+)", txt, flags=re.M)
+              pkg = m.group(1) if m else "com.sunbula.hardware"
+              main_kt.write_text(main_template.replace("___PKG___", pkg), encoding="utf-8")
+
+          for bridge_kt in Path("app/src/main").rglob("AppBridge.kt"):
+              btxt = bridge_kt.read_text(encoding="utf-8", errors="ignore")
+              m = re.search(r"^\s*package\s+([A-Za-z0-9_.]+)", btxt, flags=re.M)
+              pkg = m.group(1) if m else "com.sunbula.hardware"
+              bridge_kt.write_text(bridge_template.replace("___PKG___", pkg), encoding="utf-8")
+          PY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          touch gradle.properties
+          grep -q "^android.useAndroidX=" gradle.properties && sed -i 's/^android.useAndroidX=.*/android.useAndroidX=true/' gradle.properties || echo "android.useAndroidX=true" >> gradle.properties
+          gradle wrapper --gradle-version 8.9
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: sunbula-index-html
-          path: index.html
+          name: sunbula-app-debug
+          path: "**/build/outputs/apk/debug/*.apk"
