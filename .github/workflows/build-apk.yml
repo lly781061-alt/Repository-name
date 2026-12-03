@@ -30,46 +30,192 @@ jobs:
           mkdir -p webview-apk/app/src/main/java/com/sunbula/app
           mkdir -p webview-apk/app/src/main/res/layout
           mkdir -p webview-apk/app/src/main/res/values
+          mkdir -p webview-apk/app/src/main/res/drawable
+          mkdir -p webview-apk/app/src/main/res/mipmap-anydpi-v26
           mkdir -p webview-apk/app/src/main/assets
           mkdir -p _extracted_web
 
-          # فك ضغط أي ملف zip موجود في المستودع إن وُجد
-          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" ! -path "./webview-apk/*" ! -path "./_extracted_web/*" | head -n 1)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Extracting archive: $ZIP_FILE"
-            unzip -q -o "$ZIP_FILE" -d _extracted_web
-          fi
-
-          # البحث عن index.html أو أول ملف HTML متاح في المشروع أو داخل الملف المفكوك
-          if [ -f "index.html" ]; then
-            HTML_FILE="index.html"
-            WEB_ROOT="."
-          elif [ -f "_extracted_web/index.html" ]; then
-            HTML_FILE="_extracted_web/index.html"
-            WEB_ROOT="_extracted_web"
-          else
-            HTML_FILE=$(find . -maxdepth 4 -name "*.html" ! -path "./webview-apk/*" ! -path "./.git/*" | head -n 1)
-            if [ -z "$HTML_FILE" ]; then
-              echo "Error: No HTML file found in repository or zip archive."
-              exit 1
-            fi
-            WEB_ROOT=$(dirname "$HTML_FILE")
-          fi
-
-          echo "Using HTML file: $HTML_FILE"
-          cp "$HTML_FILE" webview-apk/app/src/main/assets/index.html
-
-          # نسخ bridge.js وأي ملفات ويب مساعدة من نفس المجلد إن وجدت
-          if [ -f "bridge.js" ]; then
-            cp "bridge.js" webview-apk/app/src/main/assets/bridge.js
-          elif [ -f "$WEB_ROOT/bridge.js" ]; then
-            cp "$WEB_ROOT/bridge.js" webview-apk/app/src/main/assets/bridge.js
-          fi
-
-          for ext in css js png jpg jpeg webp svg woff2 ttf json; do
-            find "$WEB_ROOT" -maxdepth 3 -type f -name "*.$ext" ! -path "*/webview-apk/*" \
-              -exec cp --parents {} webview-apk/app/src/main/assets/ 2>/dev/null || true
+          for dens in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "webview-apk/app/src/main/res/mipmap-$dens"
+            rm -f "webview-apk/app/src/main/res/mipmap-$dens"/ic_launcher*
           done
+
+          while IFS= read -r -d '' zf; do
+            echo "Extracting: $zf"
+            unzip -q -o "$zf" -d _extracted_web || true
+          done < <(find . -maxdepth 4 -name "*.zip" ! -path "./webview-apk/*" ! -path "./.git/*" -print0)
+
+          HTML_FILE=""
+          for candidate in \
+            "index.html" \
+            "_extracted_web/index.html" \
+            $(find . -maxdepth 5 -iname "*.html" ! -path "./webview-apk/*" ! -path "./.git/*" | head -n 1)
+          do
+            if [ -n "$candidate" ] && [ -f "$candidate" ]; then
+              HTML_FILE="$candidate"
+              break
+            fi
+          done
+
+          if [ -n "$HTML_FILE" ]; then
+            echo "Using HTML file: $HTML_FILE"
+            cp "$HTML_FILE" webview-apk/app/src/main/assets/index.html
+            WEB_ROOT=$(dirname "$HTML_FILE")
+
+            if [ -f "bridge.js" ]; then
+              cp "bridge.js" webview-apk/app/src/main/assets/bridge.js
+            elif [ -f "$WEB_ROOT/bridge.js" ]; then
+              cp "$WEB_ROOT/bridge.js" webview-apk/app/src/main/assets/bridge.js
+            fi
+
+            for ext in css js png jpg jpeg webp svg woff2 ttf json; do
+              find "$WEB_ROOT" -maxdepth 3 -type f -iname "*.$ext" ! -path "*/webview-apk/*" \
+                -exec cp --parents {} webview-apk/app/src/main/assets/ 2>/dev/null || true
+            done
+          else
+            cat <<'HTML_EOF' > webview-apk/app/src/main/assets/index.html
+          <!doctype html>
+          <html lang="ar" dir="rtl">
+          <head><meta charset="utf-8"><title>السنبلة</title></head>
+          <body style="font-family:sans-serif;text-align:center;padding:40px">
+            <h2>السنبلة</h2>
+            <p>لم يتم العثور على ملف index.html داخل المستودع أو الأرشيف المضغوط.</p>
+          </body>
+          </html>
+          HTML_EOF
+          fi
+
+          # توليد رسم السنبلة بصيغة PNG لكافة مقاسات mipmap لضمان ظهور الشعار داخل الأيقونة
+          python3 - <<'PY'
+          import os, struct, zlib, math
+
+          def write_sunbula_png(path, size):
+              w = h = size
+              raw = bytearray()
+
+              for y in range(h):
+                  raw.append(0)
+                  ny = (y / max(1, h - 1)) * 2.0 - 1.0  # [-1, 1]
+                  for x in range(w):
+                      nx = (x / max(1, w - 1)) * 2.0 - 1.0  # [-1, 1]
+
+                      # خلفية خضراء متدرجة دائرية/مربعة غنية
+                      dist_c = math.sqrt(nx * nx + ny * ny)
+                      shade = max(0.0, min(1.0, 1.0 - 0.25 * dist_c))
+                      r = int(20 + 18 * shade)
+                      g = int(88 + 38 * shade)
+                      b = int(34 + 14 * shade)
+                      a = 255
+
+                      # حلقة ذهبية ناعمة حول الحافة الداخلية
+                      ring_dist = abs(dist_c - 0.78)
+                      if ring_dist < 0.045:
+                          r, g, b = 245, 196, 48
+
+                      # ساق السنبلة المركزي الذهبي
+                      if abs(nx) < 0.045 and -0.58 <= ny <= 0.62:
+                          r, g, b = 255, 213, 79
+
+                      # 5 أزواج من حبات السنبلة المائلة للأعلى
+                      for i in range(5):
+                          cy = 0.42 - i * 0.22
+                          # الحبة اليمنى
+                          dx_r = nx - 0.14
+                          dy_r = (ny - cy) + 0.06
+                          ang_r = math.radians(-28)
+                          rx = dx_r * math.cos(ang_r) - dy_r * math.sin(ang_r)
+                          ry = dx_r * math.sin(ang_r) + dy_r * math.cos(ang_r)
+                          if (rx / 0.13) ** 2 + (ry / 0.065) ** 2 <= 1.0:
+                              r, g, b = 255, 202, 40
+
+                          # الحبة اليسرى
+                          dx_l = nx + 0.14
+                          dy_l = (ny - cy) + 0.06
+                          ang_l = math.radians(28)
+                          lx = dx_l * math.cos(ang_l) - dy_l * math.sin(ang_l)
+                          ly = dx_l * math.sin(ang_l) + dy_l * math.cos(ang_l)
+                          if (lx / 0.13) ** 2 + (ly / 0.065) ** 2 <= 1.0:
+                              r, g, b = 255, 202, 40
+
+                      # قمة السنبلة العلوية
+                      dx_t = nx
+                      dy_t = ny + 0.60
+                      if (dx_t / 0.065) ** 2 + (dy_t / 0.11) ** 2 <= 1.0:
+                          r, g, b = 255, 224, 102
+
+                      raw.extend((r, g, b, a))
+
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              idat = zlib.compress(bytes(raw), level=9)
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+              with open(path, "wb") as f:
+                  f.write(png)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          for folder, px in sizes.items():
+              out_dir = os.path.join("webview-apk/app/src/main/res", folder)
+              write_sunbula_png(os.path.join(out_dir, "ic_launcher.png"), px)
+              write_sunbula_png(os.path.join(out_dir, "ic_launcher_round.png"), px)
+          PY
+
+          # إعداد Adaptive Icon في mipmap-anydpi-v26 لكي تظهر السنبلة في الهواتف الحديثة أيضاً
+          cat <<'EOF' > webview-apk/app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+            <color name="sunbula_bg">#165B22</color>
+            <color name="sunbula_gold">#FFC107</color>
+            <color name="sunbula_gold_light">#FFE082</color>
+          </resources>
+          EOF
+
+          cat <<'EOF' > webview-apk/app/src/main/res/drawable/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+            <solid android:color="@color/sunbula_bg" />
+          </shape>
+          EOF
+
+          cat <<'EOF' > webview-apk/app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <path
+              android:fillColor="@color/sunbula_gold_light"
+              android:pathData="M52,24h4v58h-4z" />
+            <path
+              android:fillColor="@color/sunbula_gold"
+              android:pathData="M54,20c5,4 7,10 5,15c-5,-2 -8,-7 -5,-15zM56,34c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,34c-8,-3 -15,0 -17,6c6,3 13,1 17,-6zM56,46c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,46c-8,-3 -15,0 -17,6c6,3 13,1 17,-6zM56,58c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,58c-8,-3 -15,0 -17,6c6,3 13,1 17,-6zM56,70c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,70c-8,-3 -15,0 -17,6c6,3 13,1 17,-6z" />
+          </vector>
+          EOF
+
+          cat <<'EOF' > webview-apk/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cat <<'EOF' > webview-apk/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
 
           printf 'rootProject.name = "SunbulaShop"\ninclude ":app"\n' > webview-apk/settings.gradle
 
@@ -143,6 +289,8 @@ jobs:
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
             <application
               android:label="@string/app_name"
+              android:icon="@mipmap/ic_launcher"
+              android:roundIcon="@mipmap/ic_launcher_round"
               android:supportsRtl="true"
               android:usesCleartextTraffic="true"
               android:theme="@style/Theme.AppCompat.Light.NoActionBar">
