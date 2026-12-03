@@ -85,7 +85,6 @@ jobs:
           HTML_EOF
           fi
 
-          # توليد رسم السنبلة بصيغة PNG لكافة مقاسات mipmap لضمان ظهور الشعار داخل الأيقونة
           python3 - <<'PY'
           import os, struct, zlib, math
 
@@ -95,11 +94,10 @@ jobs:
 
               for y in range(h):
                   raw.append(0)
-                  ny = (y / max(1, h - 1)) * 2.0 - 1.0  # [-1, 1]
+                  ny = (y / max(1, h - 1)) * 2.0 - 1.0
                   for x in range(w):
-                      nx = (x / max(1, w - 1)) * 2.0 - 1.0  # [-1, 1]
+                      nx = (x / max(1, w - 1)) * 2.0 - 1.0
 
-                      # خلفية خضراء متدرجة دائرية/مربعة غنية
                       dist_c = math.sqrt(nx * nx + ny * ny)
                       shade = max(0.0, min(1.0, 1.0 - 0.25 * dist_c))
                       r = int(20 + 18 * shade)
@@ -107,19 +105,15 @@ jobs:
                       b = int(34 + 14 * shade)
                       a = 255
 
-                      # حلقة ذهبية ناعمة حول الحافة الداخلية
                       ring_dist = abs(dist_c - 0.78)
                       if ring_dist < 0.045:
                           r, g, b = 245, 196, 48
 
-                      # ساق السنبلة المركزي الذهبي
                       if abs(nx) < 0.045 and -0.58 <= ny <= 0.62:
                           r, g, b = 255, 213, 79
 
-                      # 5 أزواج من حبات السنبلة المائلة للأعلى
                       for i in range(5):
                           cy = 0.42 - i * 0.22
-                          # الحبة اليمنى
                           dx_r = nx - 0.14
                           dy_r = (ny - cy) + 0.06
                           ang_r = math.radians(-28)
@@ -128,7 +122,6 @@ jobs:
                           if (rx / 0.13) ** 2 + (ry / 0.065) ** 2 <= 1.0:
                               r, g, b = 255, 202, 40
 
-                          # الحبة اليسرى
                           dx_l = nx + 0.14
                           dy_l = (ny - cy) + 0.06
                           ang_l = math.radians(28)
@@ -137,7 +130,6 @@ jobs:
                           if (lx / 0.13) ** 2 + (ly / 0.065) ** 2 <= 1.0:
                               r, g, b = 255, 202, 40
 
-                      # قمة السنبلة العلوية
                       dx_t = nx
                       dy_t = ny + 0.60
                       if (dx_t / 0.065) ** 2 + (dy_t / 0.11) ** 2 <= 1.0:
@@ -168,7 +160,6 @@ jobs:
               write_sunbula_png(os.path.join(out_dir, "ic_launcher_round.png"), px)
           PY
 
-          # إعداد Adaptive Icon في mipmap-anydpi-v26 لكي تظهر السنبلة في الهواتف الحديثة أيضاً
           cat <<'EOF' > webview-apk/app/src/main/res/values/colors.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -312,10 +303,12 @@ jobs:
 
           import android.annotation.SuppressLint;
           import android.os.Bundle;
+          import android.webkit.JsResult;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.Toast;
           import androidx.appcompat.app.AppCompatActivity;
 
           public class MainActivity extends AppCompatActivity {
@@ -336,7 +329,14 @@ jobs:
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
               webView.setWebViewClient(new WebViewClient());
-              webView.setWebChromeClient(new WebChromeClient());
+              webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                  Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+                  result.confirm();
+                  return true;
+                }
+              });
               webView.loadUrl("file:///android_asset/index.html");
             }
 
