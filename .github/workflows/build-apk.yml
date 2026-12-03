@@ -9,37 +9,67 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/gradle-build-action@v3
+      - name: Set up Gradle
+        uses: gradle/gradle-build-action@v3
         with:
           gradle-version: "8.7"
 
       - name: Prepare WebView project
         run: |
           set -e
-          rm -rf webview-apk
+          rm -rf webview-apk _extracted_web
           mkdir -p webview-apk/app/src/main/java/com/sunbula/app
           mkdir -p webview-apk/app/src/main/res/layout
           mkdir -p webview-apk/app/src/main/res/values
           mkdir -p webview-apk/app/src/main/assets
+          mkdir -p _extracted_web
 
-          if [ -f "index.html" ]; then
-            cp "index.html" webview-apk/app/src/main/assets/index.html
-          else
-            HTML_FILE=$(find . -maxdepth 2 -name "*.html" ! -path "./webview-apk/*" | head -n 1)
-            test -n "$HTML_FILE"
-            cp "$HTML_FILE" webview-apk/app/src/main/assets/index.html
+          # فك ضغط أي ملف zip موجود في المستودع إن وُجد
+          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" ! -path "./webview-apk/*" ! -path "./_extracted_web/*" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Extracting archive: $ZIP_FILE"
+            unzip -q -o "$ZIP_FILE" -d _extracted_web
           fi
 
+          # البحث عن index.html أو أول ملف HTML متاح في المشروع أو داخل الملف المفكوك
+          if [ -f "index.html" ]; then
+            HTML_FILE="index.html"
+            WEB_ROOT="."
+          elif [ -f "_extracted_web/index.html" ]; then
+            HTML_FILE="_extracted_web/index.html"
+            WEB_ROOT="_extracted_web"
+          else
+            HTML_FILE=$(find . -maxdepth 4 -name "*.html" ! -path "./webview-apk/*" ! -path "./.git/*" | head -n 1)
+            if [ -z "$HTML_FILE" ]; then
+              echo "Error: No HTML file found in repository or zip archive."
+              exit 1
+            fi
+            WEB_ROOT=$(dirname "$HTML_FILE")
+          fi
+
+          echo "Using HTML file: $HTML_FILE"
+          cp "$HTML_FILE" webview-apk/app/src/main/assets/index.html
+
+          # نسخ bridge.js وأي ملفات ويب مساعدة من نفس المجلد إن وجدت
           if [ -f "bridge.js" ]; then
             cp "bridge.js" webview-apk/app/src/main/assets/bridge.js
+          elif [ -f "$WEB_ROOT/bridge.js" ]; then
+            cp "$WEB_ROOT/bridge.js" webview-apk/app/src/main/assets/bridge.js
           fi
+
+          for ext in css js png jpg jpeg webp svg woff2 ttf json; do
+            find "$WEB_ROOT" -maxdepth 3 -type f -name "*.$ext" ! -path "*/webview-apk/*" \
+              -exec cp --parents {} webview-apk/app/src/main/assets/ 2>/dev/null || true
+          done
 
           printf 'rootProject.name = "SunbulaShop"\ninclude ":app"\n' > webview-apk/settings.gradle
 
@@ -173,13 +203,16 @@ jobs:
           }
           EOF
 
+          rm -rf _extracted_web
+
       - name: Build APK
         run: |
           set -e
           cd webview-apk
           gradle assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
           name: sunbula-shop-debug-apk
           path: webview-apk/app/build/outputs/apk/debug/app-debug.apk
