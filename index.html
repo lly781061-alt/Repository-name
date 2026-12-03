@@ -1,0 +1,2603 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B2A4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="السنبلة">
+<title>محل الكهربائيات والإنشائيات - السنبلة</title>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #F26522 0%, #F2B21B 50%, #0B2A4A 100%);
+    --main-color: #0B2A4A;
+    --accent-color: #F26522;
+    --text-color: #1f2937;
+    --price-color: #b45309;
+    --app-font-family: system-ui, -apple-system, sans-serif;
+    --app-font-size: 14px;
+
+    --item-name-color: #1f2937;
+    --item-price-color: #b45309;
+    --debt-name-color: #111827;
+    --debt-date-color: #6b7280;
+    --rent-name-color: #111827;
+    --rent-price-color: #0d9488;
+    --rent-date-color: #6b7280;
+
+    --received-color: #10b981;
+    --unreceived-color: #fef08a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--app-font-family); -webkit-tap-highlight-color: transparent; }
+  body { background-color: #F4F6F8; color: var(--text-color); font-size: var(--app-font-size); padding-bottom: 84px; }
+
+  .header { background: var(--primary-gradient); color: white; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  .header h1 { font-size: calc(var(--app-font-size) + 2px); font-weight: bold; }
+  .btn-icon { background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+  .quick-bar { background: white; padding: 10px; display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e5e7eb; }
+  .q-btn { flex: 1; border: none; padding: 9px 6px; border-radius: 20px; font-size: calc(var(--app-font-size) - 2px); font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .q-debt { background: #dbeafe; color: #1e40af; }
+  .q-rent { background: #ccfbf1; color: #115e59; }
+  .q-item { background: #d1fae5; color: #065f46; }
+
+  .search-box { padding: 10px 12px; position: relative; }
+  .search-input { width: 100%; padding: 11px 14px 11px 40px; border: 1px solid #d1d5db; border-radius: 14px; font-size: var(--app-font-size); background: white; outline: none; }
+
+  .container { padding: 0 12px; max-width: 600px; margin: 0 auto; }
+  .card { background: white; border-radius: 16px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.08s ease; }
+  .card:active { transform: scale(0.99); }
+
+  .sections-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+  .sec-chip { background: white; padding: 6px 14px; border-radius: 12px; font-size: calc(var(--app-font-size) - 2px); font-weight: bold; border: 1px solid #d1d5db; white-space: nowrap; cursor: pointer; color: #374151; }
+  .sec-chip.active { background: var(--main-color); color: white; border-color: var(--main-color); }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-around; padding: 8px 0; z-index: 100; box-shadow: 0 -2px 6px rgba(0,0,0,0.05); }
+  .nav-item { background: none; border: none; display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #6b7280; cursor: pointer; gap: 3px; width: 20%; }
+  .nav-item.active { color: var(--accent-color); font-weight: bold; }
+  .nav-icon { font-size: 18px; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-box { background: white; width: 100%; max-width: 440px; border-radius: 20px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-size: calc(var(--app-font-size) + 2px); font-weight: bold; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: calc(var(--app-font-size) - 2px); color: #4b5563; margin-bottom: 4px; font-weight: bold; }
+  .form-control { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 12px; font-size: var(--app-font-size); outline: none; background: #fff; }
+
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btn { border: none; padding: 8px 14px; border-radius: 12px; font-size: calc(var(--app-font-size) - 1px); font-weight: bold; cursor: pointer; }
+  .btn-blue { background: #2563eb; color: white; }
+  .btn-green { background: #059669; color: white; }
+  .btn-red { background: #dc2626; color: white; }
+  .btn-gray { background: #e5e7eb; color: #374151; }
+  .btn-teal { background: #0d9488; color: white; }
+  .btn-amber { background: #d97706; color: white; }
+
+  .sum-box { background: #2563eb; color: white; padding: 16px; border-radius: 18px; margin-bottom: 12px; }
+  .history-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-radius: 10px; border-bottom: 1px solid #f3f4f6; margin-bottom: 4px; font-size: calc(var(--app-font-size) - 2px); cursor: pointer; background: #ffffff; }
+  .log-toolbar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .log-row-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; border: 1px solid #e5e7eb; margin-bottom: 6px; font-size: calc(var(--app-font-size) - 2px); background: #f8fafc; }
+  .badge-email { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 8px 10px; border-radius: 10px; font-size: 12px; margin-bottom: 8px; }
+  .status-banner { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 8px 10px; border-radius: 10px; font-size: 12px; margin-top: 8px; font-weight: bold; }
+  .auto-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .switch-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; margin-bottom: 8px; }
+  .photo-preview { width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; margin-top: 6px; border: 1px solid #e5e7eb; }
+  .backup-op-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .op-menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .op-action-btn { border: none; border-radius: 14px; padding: 12px 8px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .inline-confirm-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .swatch-btn { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #9ca3af; cursor: pointer; }
+  .pdf-voucher-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 14px; font-size: 13px; color: #111827; }
+  .pdf-voucher-header { border-bottom: 2px solid #0B2A4A; padding-bottom: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .pdf-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #e5e7eb; font-size: 12px; }
+  #cameraVideo { width: 100%; max-height: 230px; border-radius: 12px; background: #000; object-fit: cover; }
+
+  .clickable-name { cursor: pointer; display: inline-block; }
+  .rent-big-name { font-size: calc(var(--app-font-size) + 4px); font-weight: 800; line-height: 1.25; }
+  .rent-line-list { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .rent-line-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: calc(var(--app-font-size) - 1px); padding: 3px 0; }
+  .rent-line-sub { font-size: calc(var(--app-font-size) - 3px); opacity: 0.85; margin-top: 2px; }
+  .rent-day-total-badge { display: inline-block; font-weight: 800; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 6px; padding: 1px 6px; margin-top: 2px; }
+  .rent-line-amount { font-weight: 700; color: var(--rent-price-color); white-space: nowrap; }
+  .rent-sum-divider { border: 0; border-top: 1.5px solid #cbd5e1; margin: 6px 0; }
+  .rent-grand-total-row { display: flex; justify-content: space-between; align-items: center; font-size: calc(var(--app-font-size) + 1px); font-weight: 800; color: #0f766e; }
+  .rent-dates-inline { font-size: calc(var(--app-font-size) - 2px); font-weight: bold; margin-top: 5px; padding: 4px 8px; border-radius: 8px; background: rgba(13, 148, 136, 0.1); display: block; line-height: 1.5; }
+  .draft-equip-row { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; font-size: 12px; }
+  .detail-toolbar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .rent-live-calc-box { background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .edit-equip-row-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+  .debt-select-bar { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+
+  @media print {
+    body * { visibility: hidden !important; }
+    #pdfVoucherModal, #pdfVoucherModal * { visibility: visible !important; }
+    #pdfVoucherModal { position: static !important; background: white !important; padding: 0 !important; display: block !important; }
+    .modal-box { max-width: 100% !important; box-shadow: none !important; border: none !important; max-height: none !important; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1 id="storeTitle">محل الكهربائيات والإنشائيات - السنبلة</h1>
+    <button class="btn-icon" onclick="switchTab('reports')">⚙️</button>
+  </div>
+
+  <div class="quick-bar">
+    <button class="q-btn q-debt" onclick="openDebtModal()">➕ دين جديد</button>
+    <button class="q-btn q-rent" onclick="openRentModal()">🛠️ إيجار جديد</button>
+    <button class="q-btn q-item" onclick="openItemModal()">📦 إضافة صنف</button>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="searchBox" class="search-input" placeholder="🔍 بحث عام شامل في المخزن، الديون، الإيجار..." oninput="render()">
+    <button id="sbClear" type="button" title="مسح البحث" style="position:absolute; left:22px; top:50%; transform:translateY(-50%); background:#dc2626; color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-size:15px; font-weight:bold; cursor:pointer; display:none; line-height:1;">×</button>
+  </div>
+
+  <div class="container" id="mainContent"></div>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" id="nav-pos" onclick="switchTab('pos')"><span class="nav-icon">🧾</span><span>البيع</span></button>
+    <button class="nav-item" id="nav-store" onclick="switchTab('store')"><span class="nav-icon">📦</span><span>المخزن</span></button>
+    <button class="nav-item" id="nav-debts" onclick="switchTab('debts')"><span class="nav-icon">📒</span><span>الديون</span></button>
+    <button class="nav-item" id="nav-rents" onclick="switchTab('rents')"><span class="nav-icon">🛠️</span><span>الإيجار</span></button>
+    <button class="nav-item" id="nav-reports" onclick="switchTab('reports')"><span class="nav-icon">📊</span><span>الإعدادات</span></button>
+  </div>
+
+  <div class="modal" id="pdfVoucherModal">
+    <div class="modal-box">
+      <div class="modal-title no-print">
+        <span id="pdfModalTitle">📄 سند PDF</span>
+        <button class="btn btn-gray" style="padding:4px 8px; font-size:11px;" onclick="closeModal('pdfVoucherModal')">إغلاق</button>
+      </div>
+      <div id="pdfVoucherBody" class="pdf-voucher-card"></div>
+      <div class="modal-actions no-print">
+        <button type="button" class="btn btn-teal" style="flex:1;" onclick="shareCurrentVoucherText()">📤 مشاركة</button>
+        <button type="button" class="btn btn-blue" style="flex:1;" onclick="window.print()">🖨️ حفظ / طباعة PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="operationActionsModal">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span id="opModalTitle">خيارات العملية</span>
+        <button class="btn btn-gray" style="padding:4px 8px; font-size:11px;" onclick="closeModal('operationActionsModal')">إغلاق</button>
+      </div>
+      <div id="opModalSubtitle" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px; font-size:12px; color:#374151;"></div>
+      <div class="op-menu-grid">
+        <button type="button" class="op-action-btn" style="background:#dbeafe; color:#1e40af;" onclick="triggerOperationEdit()"><span style="font-size:18px;">✏️</span><span>تعديل</span></button>
+        <button type="button" class="op-action-btn" style="background:#fef3c7; color:#92400e;" onclick="toggleOperationColorPicker()"><span style="font-size:18px;">🎨</span><span>تغيير اللون</span></button>
+        <button type="button" class="op-action-btn" style="background:#fee2e2; color:#991b1b;" onclick="toggleInlineDeleteConfirm()"><span style="font-size:18px;">🗑️</span><span>حذف</span></button>
+      </div>
+      <div id="opInlineDeleteConfirm" class="inline-confirm-box" style="display:none;">
+        <div style="font-size:12px; font-weight:bold; color:#991b1b; margin-bottom:8px;">هل تؤكد حذف هذه العملية نهائياً؟</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-red" style="flex:1;" onclick="confirmInlineOperationDelete()">نعم، احذف الآن</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="cancelInlineDeleteConfirm()">إلغاء الحذف</button>
+        </div>
+      </div>
+      <div id="opColorPickerPanel" style="display:none; background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:12px; margin-bottom:10px;">
+        <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:4px;">لون خلفية البطاقة:</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="opBgColorInput" class="form-control" style="height:38px; width:64px; padding:2px;" value="#ffffff">
+          <div class="swatch-row" style="margin-top:0;">
+            <button type="button" class="swatch-btn" style="background:#ffffff;" onclick="setBgPreset('#ffffff')"></button>
+            <button type="button" class="swatch-btn" style="background:#eff6ff;" onclick="setBgPreset('#eff6ff')"></button>
+            <button type="button" class="swatch-btn" style="background:#ecfdf5;" onclick="setBgPreset('#ecfdf5')"></button>
+            <button type="button" class="swatch-btn" style="background:#fefce8;" onclick="setBgPreset('#fefce8')"></button>
+            <button type="button" class="swatch-btn" style="background:#fdf2f8;" onclick="setBgPreset('#fdf2f8')"></button>
+          </div>
+        </div>
+        <label style="display:block; font-size:12px; font-weight:bold; margin:10px 0 4px 0;">لون خط النص داخل البطاقة:</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="opTextColorInput" class="form-control" style="height:38px; width:64px; padding:2px;" value="#111827">
+          <div class="swatch-row" style="margin-top:0;">
+            <button type="button" class="swatch-btn" style="background:#111827;" onclick="setTextPreset('#111827')"></button>
+            <button type="button" class="swatch-btn" style="background:#1e40af;" onclick="setTextPreset('#1e40af')"></button>
+            <button type="button" class="swatch-btn" style="background:#065f46;" onclick="setTextPreset('#065f46')"></button>
+            <button type="button" class="swatch-btn" style="background:#92400e;" onclick="setTextPreset('#92400e')"></button>
+            <button type="button" class="swatch-btn" style="background:#991b1b;" onclick="setTextPreset('#991b1b')"></button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-green" style="width:100%; margin-top:12px;" onclick="applyOperationColors()">تطبيق لون الخلفية والنص</button>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn btn-gray" onclick="closeModal('operationActionsModal')">إغلاق</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="driveBackupsListModal">
+    <div class="modal-box">
+      <div class="modal-title"><span>☁️ عمليات الحفظ في درايف</span> <button class="btn btn-gray" style="padding:4px 8px; font-size:11px;" onclick="closeModal('driveBackupsListModal')">إغلاق</button></div>
+      <p style="font-size:12px; color:#4b5563; margin-bottom:10px;">اختر عملية حفظ من درايف لاستعادتها فوراً:</p>
+      <div id="driveBackupsListContent" style="max-height:340px; overflow-y:auto;"></div>
+      <div class="modal-actions"><button class="btn btn-gray" onclick="closeModal('driveBackupsListModal')">إغلاق</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="globalLogModal">
+    <div class="modal-box">
+      <div class="modal-title"><span>📜 سجل عمليات القسم</span> <button class="btn btn-gray" style="padding:4px 8px; font-size:11px;" onclick="closeModal('globalLogModal')">إغلاق</button></div>
+      <div id="globalLogToolbar"></div>
+      <div id="globalLogContent" style="max-height:320px; overflow-y:auto; font-size:12px;"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="itemModal">
+    <div class="modal-box">
+      <div class="modal-title" id="itemModalTitle">إضافة صنف جديد</div>
+      <input type="hidden" id="iId">
+      <div class="form-group"><label>اسم الصنف</label><input type="text" id="iName" class="form-control" placeholder="مثل: مصباح"></div>
+      <div class="form-group"><label>القسم</label><select id="iSection" class="form-control"></select></div>
+      <div class="form-group"><label>السعر (د.ع)</label><input type="number" id="iPrice" class="form-control" placeholder="5000"></div>
+      <div class="form-group"><label>الكمية المتوفرة</label><input type="number" id="iQty" class="form-control" value="10"></div>
+      <div class="form-group">
+        <label>صورة الصنف (الكاميرا أو المعرض)</label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('iCameraInput').click()">📷 الكاميرا</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="document.getElementById('iGalleryInput').click()">🖼️ المعرض</button>
+        </div>
+        <input type="file" id="iCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleGenericPhoto(this, 'item')">
+        <input type="file" id="iGalleryInput" accept="image/*" style="display:none;" onchange="handleGenericPhoto(this, 'item')">
+        <img id="iPhotoPreview" class="photo-preview" style="display:none;" alt="معاينة صورة الصنف">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-red" id="iDelBtn" style="display:none; margin-left:auto;" onclick="deleteItemAction()">حذف</button>
+        <button class="btn btn-gray" onclick="closeModal('itemModal')">إلغاء</button>
+        <button class="btn btn-green" onclick="saveItem()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="debtModal">
+    <div class="modal-box">
+      <div class="modal-title">تسجيل دين جديد</div>
+      <div class="form-group"><label>اسم العميل</label><input type="text" id="dName" class="form-control" placeholder="اسم الزبون"></div>
+      <div class="form-group"><label>المبلغ (د.ع)</label><input type="number" id="dAmount" class="form-control" placeholder="0"></div>
+      <div class="form-group"><label>رقم الهاتف</label><input type="tel" id="dPhone" class="form-control" placeholder="077..."></div>
+      <div class="form-group"><label>ملاحظات</label><textarea id="dNote" class="form-control" rows="2" placeholder="تفاصيل..."></textarea></div>
+      <div class="form-group">
+        <label>صورة (الكاميرا أو المعرض)</label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('dCameraInput').click()">📷 الكاميرا</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="document.getElementById('dGalleryInput').click()">🖼️ المعرض</button>
+        </div>
+        <input type="file" id="dCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleGenericPhoto(this, 'debt')">
+        <input type="file" id="dGalleryInput" accept="image/*" style="display:none;" onchange="handleGenericPhoto(this, 'debt')">
+        <img id="dPhotoPreview" class="photo-preview" style="display:none;" alt="معاينة صورة الدين">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-gray" onclick="closeModal('debtModal')">إلغاء</button>
+        <button class="btn btn-blue" onclick="saveNewGlobalDebt()">تسجيل الدين</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="debtDetailModal">
+    <div class="modal-box">
+      <div class="modal-title"><span id="ddTitle">تفاصيل حساب العميل</span></div>
+      <input type="hidden" id="ddCustomerId">
+      <div class="detail-toolbar">
+        <button type="button" class="btn btn-blue" style="flex:1; font-size:12px;" onclick="editCustomerInfo()">✏️ تعديل</button>
+        <button type="button" class="btn btn-amber" style="flex:1; font-size:12px;" onclick="openQuickColorFromDetail('debt')">🎨 تغيير اللون</button>
+        <button type="button" class="btn btn-red" style="flex:1; font-size:12px;" onclick="document.getElementById('ddInlineDeleteConfirm').style.display='block'">🗑️ حذف</button>
+      </div>
+      <div style="background:#f9fafb; padding:10px; border-radius:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3 id="ddCustomerName" style="font-size:16px; font-weight:bold;"></h3>
+          <p id="ddCustomerPhone" style="font-size:12px; color:#6b7280;"></p>
+        </div>
+      </div>
+      <div id="ddTagBox" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">🏷️ شكل شريط الاسم</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="ddTagColor" class="form-control" style="height:38px; width:64px; padding:2px;" value="#1d4ed8">
+          <input type="text" id="ddTagEmoji" class="form-control" placeholder="إيموجي" maxlength="4" style="width:90px;">
+          <button type="button" class="btn btn-green" style="font-size:12px;" onclick="saveDebtTag()">حفظ</button>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:6px;">
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='⭐'">⭐</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='✅'">✅</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='🔥'">🔥</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='💰'">💰</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='⚠️'">⚠️</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='😊'">😊</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='👷'">👷</button>
+          <button type="button" class="btn btn-gray" style="padding:3px 6px;" onclick="document.getElementById('ddTagEmoji').value='🏠'">🏠</button>
+        </div>
+      </div>
+      <div style="text-align:center; background:#eff6ff; padding:12px; border-radius:12px; margin-bottom:12px;">
+        <span style="font-size:12px; color:#1e40af;">المتبقي</span>
+        <h2 id="ddCustomerBalance" style="font-size:22px; color:#b45309; font-weight:bold;">0 د.ع</h2>
+      </div>
+      <div class="form-group"><label>المبلغ (د.ع)</label><input type="number" id="ddInputAmount" class="form-control" placeholder="0"></div>
+      <div class="form-group"><label>ملاحظة / تصحيح</label><input type="text" id="ddInputNote" class="form-control" placeholder="سبب الحركة أو تصحيح..."></div>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button class="btn btn-blue" style="flex:1;" onclick="addDebtAmount()">+ دين جديد</button>
+        <button class="btn btn-red" style="flex:1;" onclick="payDebtAmount()">⬇ استلام دفعة</button>
+      </div>
+      <div style="font-size:11px; color:#6b7280; margin-bottom:4px;">💡 اضغط على أي حركة لتعديلها أو تلوينها:</div>
+      <div id="ddHistoryList" style="max-height:150px; overflow-y:auto; margin-bottom:10px;"></div>
+      <div class="form-group">
+        <label>صورة الدين / المرفق (الكاميرا أو المعرض)</label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('ddCameraInput').click()">📷 الكاميرا</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="document.getElementById('ddGalleryInput').click()">🖼️ المعرض</button>
+        </div>
+        <input type="file" id="ddCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleGenericPhoto(this, 'debtDetail')">
+        <input type="file" id="ddGalleryInput" accept="image/*" style="display:none;" onchange="handleGenericPhoto(this, 'debtDetail')">
+        <img id="ddPhotoImg" class="photo-preview" style="display:none;" alt="صورة مرفقة بالدين">
+      </div>
+      <div id="ddInlineDeleteConfirm" class="inline-confirm-box" style="display:none;">
+        <div style="font-size:12px; font-weight:bold; color:#991b1b; margin-bottom:6px;">تأكيد حذف هذا الدين نهائياً؟</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-red" style="flex:1;" onclick="confirmDeleteCurrentDebt()">نعم، احذف</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="document.getElementById('ddInlineDeleteConfirm').style.display='none'">إلغاء</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-teal" onclick="openDebtPdfVoucher()">📄 مشاركة PDF</button>
+        <button class="btn btn-gray" onclick="closeModal('debtDetailModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="editHistoryModal">
+    <div class="modal-box">
+      <div class="modal-title">تعديل وتلوين الحركة المالية</div>
+      <input type="hidden" id="ehIndex">
+      <div class="form-group"><label>المبلغ (د.ع)</label><input type="number" step="any" id="ehAmount" class="form-control"></div>
+      <div class="form-group"><label>الملاحظات</label><input type="text" id="ehNote" class="form-control"></div>
+      <div class="form-group">
+        <label>🎨 لون الحركة في السجل</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="ehColor" class="form-control" style="height:38px; width:64px; padding:2px;" value="#ffffff">
+          <div class="swatch-row" style="margin-top:0;">
+            <button type="button" class="swatch-btn" style="background:#ffffff;" onclick="document.getElementById('ehColor').value='#ffffff'"></button>
+            <button type="button" class="swatch-btn" style="background:#eff6ff;" onclick="document.getElementById('ehColor').value='#eff6ff'"></button>
+            <button type="button" class="swatch-btn" style="background:#ecfdf5;" onclick="document.getElementById('ehColor').value='#ecfdf5'"></button>
+            <button type="button" class="swatch-btn" style="background:#fefce8;" onclick="document.getElementById('ehColor').value='#fefce8'"></button>
+            <button type="button" class="swatch-btn" style="background:#fef2f2;" onclick="document.getElementById('ehColor').value='#fef2f2'"></button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>🔤 لون خط الحركة</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="ehText" class="form-control" style="height:38px; width:64px; padding:2px;" value="#111827">
+          <div class="swatch-row" style="margin-top:0;">
+            <button type="button" class="swatch-btn" style="background:#111827;" onclick="document.getElementById('ehText').value='#111827'"></button>
+            <button type="button" class="swatch-btn" style="background:#1e40af;" onclick="document.getElementById('ehText').value='#1e40af'"></button>
+            <button type="button" class="swatch-btn" style="background:#065f46;" onclick="document.getElementById('ehText').value='#065f46'"></button>
+            <button type="button" class="swatch-btn" style="background:#92400e;" onclick="document.getElementById('ehText').value='#92400e'"></button>
+            <button type="button" class="swatch-btn" style="background:#991b1b;" onclick="document.getElementById('ehText').value='#991b1b'"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-red" onclick="deleteHistoryItem()">حذف</button>
+        <button class="btn btn-gray" onclick="closeModal('editHistoryModal')">إلغاء</button>
+        <button class="btn btn-blue" onclick="saveHistoryEdit()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="rentModal">
+    <div class="modal-box">
+      <div class="modal-title">تسجيل إيجار معدة جديد</div>
+      <div class="form-group"><label>اسم المستأجر</label><input type="text" id="rCustomer" class="form-control" placeholder="اسم العميل"></div>
+      <div class="form-group"><label>رقم الهاتف</label><input type="tel" id="rPhone" class="form-control" placeholder="077..."></div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;"><label>تاريخ البدء (تاريخ الأخذ)</label><input type="date" id="rStartDate" class="form-control" onchange="onRentStartDateChange()"></div>
+        <div class="form-group" style="width:105px;"><label>عدد الأيام</label><input type="number" id="rDays" class="form-control" value="1" min="1" oninput="renderDraftRentItems()"></div>
+      </div>
+      <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:bold; color:#0d9488; margin-bottom:8px;">إضافة معدات للعملية (درابات، سكلة، قفص سكلة، همر، دريل، كسار...)</div>
+        <div class="form-group"><label>اختر المعدة</label><select id="rEquipSelect" class="form-control" onchange="updateRentPrice()"></select></div>
+        <div style="display:flex; gap:8px;">
+          <div class="form-group" style="flex:1;"><label>سعر المعدة (د.ع)</label><input type="number" id="rItemPrice" class="form-control" value="0" oninput="renderDraftRentItems()"></div>
+          <div class="form-group" style="flex:1;"><label>إيجار القطعة (د.ع/يوم)</label><input type="number" id="rDailyPrice" class="form-control" value="0" oninput="renderDraftRentItems()"></div>
+          <div class="form-group" style="width:76px;"><label>العدد</label><input type="number" id="rCount" class="form-control" value="1" min="1" oninput="renderDraftRentItems()"></div>
+        </div>
+        <button type="button" class="btn btn-teal" style="width:100%;" onclick="addEquipToDraftRent()">+ إضافة هذه المعدة للقائمة</button>
+        <div id="draftRentItemsBox" style="margin-top:8px;"></div>
+        <div id="draftRentTotalsBox" style="font-size:12px; font-weight:bold; color:#0f766e; margin-top:6px;"></div>
+      </div>
+      <div class="form-group"><label>ملاحظات</label><textarea id="rNote" class="form-control" rows="2"></textarea></div>
+      <div class="form-group">
+        <label>صورة (الكاميرا أو المعرض)</label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('rCameraInput').click()">📷 الكاميرا</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="document.getElementById('rGalleryInput').click()">🖼️ المعرض</button>
+        </div>
+        <input type="file" id="rCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleGenericPhoto(this, 'rent')">
+        <input type="file" id="rGalleryInput" accept="image/*" style="display:none;" onchange="handleGenericPhoto(this, 'rent')">
+        <img id="rPhotoPreview" class="photo-preview" style="display:none;" alt="معاينة صورة الإيجار">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-gray" onclick="closeModal('rentModal')">إلغاء</button>
+        <button class="btn btn-teal" onclick="saveRent()">تأكيد الإيجار</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="rentDetailModal">
+    <div class="modal-box">
+      <div class="modal-title" id="rdTitle">تفاصيل الإيجار</div>
+      <input type="hidden" id="rdRentId">
+      <div class="rent-live-calc-box">
+        <div style="font-size:11px; color:#065f46; font-weight:bold;">الحاسبة الفورية للمعدات ومجموع اليوم والمجموع الكلي</div>
+        <div id="rdLinesBreakdownBox" style="margin-top:6px; font-size:12px; color:#1f2937;"></div>
+        <hr class="rent-sum-divider">
+        <div class="rent-grand-total-row"><span>المجموع الكلي:</span><span id="rdLiveTotalDisplay" style="font-size:18px; color:#0d9488;">0 د.ع</span></div>
+      </div>
+      <div class="form-group"><label>اسم المستأجر</label><input type="text" id="rdCustomer" class="form-control"></div>
+      <div class="form-group"><label>رقم الهاتف</label><input type="text" id="rdPhone" class="form-control"></div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;"><label>تاريخ البدء</label><input type="date" id="rdStartDate" class="form-control" onchange="onRdDateChange()"></div>
+        <div class="form-group" style="width:105px;"><label>عدد الأيام</label><input type="number" id="rdDays" class="form-control" min="1" oninput="recalcRentDetailLive()"></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:bold; color:#0f766e; margin-bottom:6px;">المعدات داخل هذه العملية:</div>
+        <div id="rdEquipmentRowsEditor"></div>
+      </div>
+      <div class="form-group"><label>ملاحظات</label><input type="text" id="rdNote" class="form-control"></div>
+      <div id="rdAddNewEquipBox" style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:bold; color:#0f766e; margin-bottom:6px;">➕ إضافة معدة جديدة</div>
+        <div class="form-group" style="margin-bottom:6px;"><label>المعدة الجديدة</label><select id="rdNewEquipSelect" class="form-control" onchange="syncRdNewEquipDefaults()"></select></div>
+        <div style="display:flex; gap:6px;">
+          <div class="form-group" style="flex:1; margin-bottom:6px;"><label>التاريخ</label><input type="date" id="rdNewEquipDate" class="form-control"></div>
+          <div class="form-group" style="width:72px; margin-bottom:6px;"><label>العدد</label><input type="number" id="rdNewEquipCount" class="form-control" value="1" min="1"></div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <div class="form-group" style="flex:1; margin-bottom:6px;"><label>سعر المعدة</label><input type="number" id="rdNewItemPrice" class="form-control" value="0"></div>
+          <div class="form-group" style="flex:1; margin-bottom:6px;"><label>إيجار القطعة/يوم</label><input type="number" id="rdNewDailyPrice" class="form-control" value="0"></div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-blue" style="flex:1; font-size:11px;" onclick="appendEquipIntoCurrentRent()">+ أضف لنفس العملية</button>
+          <button type="button" class="btn btn-teal" style="flex:1; font-size:11px;" onclick="addNewEquipEntryForRent()">+ عملية جديدة بتاريخه</button>
+        </div>
+      </div>
+      <div id="rdExtraInfo" style="font-size:12px; color:#6b7280; margin:10px 0; background:#f9fafb; padding:8px; border-radius:8px;"></div>
+      <div class="form-group">
+        <label>صورة الإيجار / المرفق (الكاميرا أو المعرض)</label>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-blue" style="flex:1;" onclick="document.getElementById('rdCameraInput').click()">📷 الكاميرا</button>
+          <button type="button" class="btn btn-gray" style="flex:1;" onclick="document.getElementById('rdGalleryInput').click()">🖼️ المعرض</button>
+        </div>
+        <input type="file" id="rdCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleGenericPhoto(this, 'rentDetail')">
+        <input type="file" id="rdGalleryInput" accept="image/*" style="display:none;" onchange="handleGenericPhoto(this, 'rentDetail')">
+        <img id="rdPhotoImg" class="photo-preview" style="display:none;" alt="صورة مرفقة بالإيجار">
+      </div>
+      <div class="detail-toolbar">
+        <button type="button" class="btn btn-blue" style="flex:1; font-size:12px;" onclick="saveRentEdit()">✏️ حفظ التعديل</button>
+        <button type="button" class="btn btn-amber" style="flex:1; font-size:12px;" onclick="openQuickColorFromDetail('rent')">🎨 تغيير اللون</button>
+        <button type="button" class="btn btn-red" style="flex:1; font-size:12px;" onclick="deleteRentRecord()">🗑️ حذف</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-teal" onclick="openRentPdfVoucher()">📄 مشاركة PDF</button>
+        <button class="btn btn-gray" onclick="closeModal('rentDetailModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="returnRentModal">
+    <div class="modal-box">
+      <div class="modal-title">استلام معدات</div>
+      <input type="hidden" id="retRentId">
+      <div style="background:#f9fafb; padding:12px; border-radius:12px; margin-bottom:12px; text-align:center;">
+        <h3 id="retEquipName" style="font-size:15px; font-weight:bold;"></h3>
+        <p id="retDetails" style="font-size:12px; color:#6b7280; margin-top:4px;"></p>
+        <h2 id="retTotalDue" style="font-size:22px; color:#0d9488; font-weight:bold; margin-top:8px;">0 د.ع</h2>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-blue" onclick="finishReturnRent('account')">استلام على الحساب (تسجيل دين)</button>
+        <button class="btn btn-green" onclick="finishReturnRent('cash')">استلام وتحصيل نقداً</button>
+        <button class="btn btn-gray" onclick="closeModal('returnRentModal')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="equipManageModal">
+    <div class="modal-box">
+      <div class="modal-title">إدارة المعدات وضبط أسعارها</div>
+      <div id="equipManageList" style="max-height:220px; overflow-y:auto; margin-bottom:10px;"></div>
+      <div class="form-group"><label>اسم المعدة</label><input type="text" id="newEqName" class="form-control" placeholder="اسم المعدة"></div>
+      <div style="display:flex; gap:8px;">
+        <div class="form-group" style="flex:1;"><label>سعر المعدة (د.ع)</label><input type="number" id="newEqItemPrice" class="form-control" placeholder="0"></div>
+        <div class="form-group" style="flex:1;"><label>سعر الإيجار (د.ع/يوم)</label><input type="number" id="newEqPrice" class="form-control" placeholder="0"></div>
+        <div class="form-group" style="width:76px;"><label>العدد</label><input type="number" id="newEqTotal" class="form-control" value="5"></div>
+      </div>
+      <button class="btn btn-green" style="width:100%; margin-bottom:10px;" onclick="addNewEquipment()">+ حفظ / إضافة المعدة</button>
+      <div class="modal-actions"><button class="btn btn-gray" onclick="closeModal('equipManageModal')">إغلاق</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="qrModal">
+    <div class="modal-box">
+      <div class="modal-title"><span>📷 باركود البيانات (QR)</span> <button class="btn btn-gray" style="padding:4px 8px; font-size:11px;" onclick="closeQRModal()">إغلاق</button></div>
+      <p id="qrModeNote" style="font-size:12px; color:#374151; margin-bottom:10px;"></p>
+      <div style="display:flex; justify-content:center; margin-bottom:12px; background:white; padding:10px; border-radius:12px; border:1px solid #e5e7eb;">
+        <canvas id="qrcodeCanvas" width="220" height="220"></canvas>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <button class="btn btn-blue" style="flex:1;" id="camToggleBtn" onclick="startCameraScan('environment')">📷 تشغيل الكاميرا</button>
+        <button class="btn btn-teal" style="flex:1;" onclick="switchCameraFacing()">🔄 تبديل أمامي/خلفي</button>
+      </div>
+      <button class="btn btn-red" style="width:100%; margin-bottom:10px;" onclick="stopCameraScan()">⏹ إيقاف الكاميرا</button>
+      <video id="cameraVideo" playsinline muted style="display:none; margin-bottom:10px;"></video>
+      <div class="form-group">
+        <label>قراءة باركود من صورة محفوظة:</label>
+        <input type="file" accept="image/*" class="form-control" onchange="scanQRCode(this)">
+      </div>
+      <div id="qrScanResult" style="font-size:12px; color:#059669; margin-top:6px;"></div>
+      <div class="modal-actions"><button class="btn btn-gray" onclick="closeQRModal()">إغلاق</button></div>
+    </div>
+  </div>
+
+<script>
+  window.addEventListener('error', function (e) {
+    const box = document.getElementById('mainContent');
+    if (box) {
+      box.innerHTML = `<div class="card" style="color:#b91c1c; cursor:default;">
+        <b>⚠️ حدث خطأ أثناء التشغيل:</b><br>
+        <span style="font-size:12px; direction:ltr; display:block; margin-top:6px;">${String((e && e.message) || 'Script error')}</span>
+        <span style="font-size:12px;">السطر: ${(e && e.lineno) || '?'}</span>
+      </div>`;
+    }
+  });
+
+  function safeLoadState() {
+    const keys = ['sunbula_db_v31', 'sunbula_db_v30', 'sunbula_db_v29', 'sunbula_db_v28'];
+    for (const k of keys) {
+      let raw = null;
+      try { raw = localStorage.getItem(k); } catch (_) { continue; }
+      if (!raw) continue;
+      try {
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') return obj;
+      } catch (err) {
+        try { localStorage.setItem(k + '_broken_' + Date.now(), raw); } catch (_) {}
+      }
+    }
+    return null;
+  }
+
+  const DEFAULT_DRIVE_EMAIL = '';
+  const SYNC_TS_KEY = 'sunbula_cloud_updated_at';
+  const UI_DEFAULTS = { dtColor: '#7c3aed', mainColor: '#0B2A4A', accentColor: '#F26522', bgColor: '#F4F6F8' };
+  const STYLE_DEFAULTS = { names: '3d', cards: '3d', hist: '3d', nums: '3d', sections: 'flat' };
+  const PRESET_LABELS = { flat: 'مسطح', '3d': 'ثلاثي الأبعاد', glass: 'زجاجي', neon: 'نيون', emboss: 'بارز' };
+  const ALT_CARDS = ['#eef2ff', '#ecfdf5', '#fef3c7', '#fdf2f8', '#f0f9ff', '#f3e8ff'];
+  const ALT_HISTS = ['#f0fdf4', '#eff6ff', '#fffbeb', '#fdf2f8'];
+
+  function formatTime12HourFromDate(dateObj = new Date()) {
+    let h = dateObj.getHours();
+    const min = String(dateObj.getMinutes()).padStart(2, '0');
+    const period = h >= 12 ? 'م' : 'ص';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return `${String(h).padStart(2, '0')}:${min} ${period}`;
+  }
+
+  function convert24To12HourStr(hhmmStr) {
+    if (!hhmmStr) return formatTime12HourFromDate(new Date());
+    const match = String(hhmmStr).trim().match(/^(\d{1,2}):(\d{2})(?:\s*(ص|م|AM|PM|am|pm))?$/);
+    if (!match) return String(hhmmStr);
+    if (match[3]) {
+      const p = match[3].toLowerCase();
+      const suffix = (p === 'م' || p === 'pm') ? 'م' : 'ص';
+      let hr = parseInt(match[1], 10);
+      if (hr === 0) hr = 12;
+      return `${String(hr).padStart(2, '0')}:${match[2]} ${suffix}`;
+    }
+    let hr24 = parseInt(match[1], 10);
+    const suffix = hr24 >= 12 ? 'م' : 'ص';
+    let hr12 = hr24 % 12;
+    if (hr12 === 0) hr12 = 12;
+    return `${String(hr12).padStart(2, '0')}:${match[2]} ${suffix}`;
+  }
+
+  function getNowDateAnd12Time() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const dateStr = `${y}-${m}-${d}`;
+    const time12 = formatTime12HourFromDate(now);
+    return { dateStr, time12, full12: `${dateStr} (${time12})` };
+  }
+
+  function formatHistoryDateTime12(rawDateStr) {
+    if (!rawDateStr) return getNowDateAnd12Time().full12;
+    const str = String(rawDateStr).trim();
+    if (/(ص|م)\s*\)?$/.test(str)) return str;
+    const m1 = str.match(/^(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})\s+\(?(\d{1,2}:\d{2})\)?$/);
+    if (m1) return `${m1[1]} (${convert24To12HourStr(m1[2])})`;
+    const m2 = str.match(/^\(?(\d{1,2}:\d{2})\)?\s+(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$/);
+    if (m2) return `${m2[2]} (${convert24To12HourStr(m2[1])})`;
+    return str;
+  }
+
+  function getTodayLocalDateStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseFlexibleDate(dateStr) {
+    if (!dateStr) return null;
+    const match = String(dateStr).trim().match(/(\d{1,4})[\/\-](\d{1,2})[\/\-](\d{1,4})/);
+    if (!match) return null;
+    let p1 = Number(match[1]), p2 = Number(match[2]), p3 = Number(match[3]);
+    let year, month, day;
+    if (match[1].length === 4 || p1 > 31) {
+      year = p1; month = p2; day = p3;
+    } else {
+      day = p1; month = p2; year = p3;
+    }
+    if (year < 100) year += 2000;
+    const dt = new Date(year, month - 1, day);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+
+  function calculateDaysFromStartDate(startDateStr) {
+    const start = parseFlexibleDate(startDateStr);
+    if (!start) return 1;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    return Math.max(1, Math.floor((today - startDay) / 86400000) + 1);
+  }
+
+  function formatRentStartDisplay(rentRecord) {
+    const startD = rentRecord.startDate || getTodayLocalDateStr();
+    const startT = rentRecord.startTime12
+      ? convert24To12HourStr(rentRecord.startTime12)
+      : (rentRecord.startTime24 ? convert24To12HourStr(rentRecord.startTime24) : '');
+    return startT ? `أخذ الإيجار: ${startD} (${startT})` : `أخذ الإيجار: ${startD}`;
+  }
+
+  function formatRentReturnDisplay(rentRecord) {
+    const retD = rentRecord.returnDate || '-';
+    const retT = rentRecord.returnTime12
+      ? convert24To12HourStr(rentRecord.returnTime12)
+      : (rentRecord.returnTime24 ? convert24To12HourStr(rentRecord.returnTime24) : '');
+    return retT ? `الاستلام: ${retD} (${retT})` : `الاستلام: ${retD}`;
+  }
+
+  function setupAppIdentity() {
+    try {
+      const iconCanvas = document.createElement('canvas');
+      iconCanvas.width = 192;
+      iconCanvas.height = 192;
+      const ctx = iconCanvas.getContext('2d');
+      if (!ctx) return;
+      const grad = ctx.createLinearGradient(0, 0, 192, 192);
+      grad.addColorStop(0, '#F26522');
+      grad.addColorStop(0.5, '#F2B21B');
+      grad.addColorStop(1, '#0B2A4A');
+      ctx.fillStyle = grad;
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 192, 192, 42);
+        ctx.fill();
+      } else {
+        ctx.fillRect(0, 0, 192, 192);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 84px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('س', 96, 86);
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('السنبلة', 96, 148);
+      const iconUrl = iconCanvas.toDataURL('image/png');
+
+      let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+      if (!appleIcon) {
+        appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        document.head.appendChild(appleIcon);
+      }
+      appleIcon.href = iconUrl;
+    } catch (_) {}
+  }
+
+  let state = safeLoadState() || {
+    storeName: 'محل الكهربائيات والإنشائيات - السنبلة',
+    userEmail: DEFAULT_DRIVE_EMAIL,
+    emailBackups: {},
+    driveBackupOperations: [],
+    lastDriveOperationStatus: '',
+    liveSync: { enabled: true, syncUrl: '', lastSyncDateTime: '', lastSyncStatus: 'جاهز' },
+    driveAutoBackup: { enabled: false, time: '07:40', lastRunDateTime: '' },
+    driveAutoRestore: { enabled: false, lastRestoreDateTime: '' },
+    typography: { fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14 },
+    mainColor: '#0B2A4A',
+    accentColor: '#F26522',
+    colors: {
+      itemName: '#1f2937', itemPrice: '#b45309',
+      debtName: '#111827', debtDate: '#6b7280',
+      rentName: '#111827', rentPrice: '#0d9488', rentDate: '#6b7280',
+      received: '#10b981', unreceived: '#fef08a'
+    },
+    ui: Object.assign({ altColors: true, styles: Object.assign({}, STYLE_DEFAULTS), sizes: { act: 11, form: 14, hist: 14 } }, UI_DEFAULTS),
+    smart: { lowStock: 3, overdueDays: 3, debtWarnDays: 30, backupWarnDays: 3, panelEnabled: true },
+    sections: [
+      { name: 'كهربائيات', color: '#2563eb' },
+      { name: 'إنشائيات', color: '#059669' },
+      { name: 'أخرى', color: '#d97706' }
+    ],
+    items: [{ id: 1, name: 'مصباح 40 واط', section: 'كهربائيات', price: 5000, qty: 11, photo: '', cardColor: '#ffffff', textColor: '#111827' }],
+    equipments: [
+      { id: 1, name: 'دراب 4 متر', itemPrice: 0, price: 1000, total: 30 },
+      { id: 2, name: 'سكلة', itemPrice: 0, price: 1500, total: 10 },
+      { id: 3, name: 'قفص سكلة', itemPrice: 0, price: 1500, total: 10 },
+      { id: 4, name: 'همر', itemPrice: 0, price: 10000, total: 4 },
+      { id: 5, name: 'دريل', itemPrice: 0, price: 5000, total: 5 },
+      { id: 6, name: 'كسار', itemPrice: 0, price: 10000, total: 3 }
+    ],
+    debts: [],
+    rents: [],
+    logs: []
+  };
+
+  if (!state.userEmail) state.userEmail = DEFAULT_DRIVE_EMAIL;
+  if (!Array.isArray(state.logs)) state.logs = [];
+  if (!state.emailBackups) state.emailBackups = {};
+  if (!Array.isArray(state.driveBackupOperations)) state.driveBackupOperations = [];
+  if (typeof state.lastDriveOperationStatus !== 'string') state.lastDriveOperationStatus = '';
+  if (!state.liveSync) state.liveSync = { enabled: true, syncUrl: '', lastSyncDateTime: '', lastSyncStatus: 'جاهز' };
+  if (!state.driveAutoBackup) state.driveAutoBackup = { enabled: false, time: '07:40', lastRunDateTime: '' };
+  if (!state.driveAutoRestore) state.driveAutoRestore = { enabled: false, lastRestoreDateTime: '' };
+  if (!state.typography) state.typography = { fontFamily: "system-ui, -apple-system, sans-serif", fontSize: 14 };
+  if (!state.colors) state.colors = { itemName: '#1f2937', itemPrice: '#b45309', debtName: '#111827', debtDate: '#6b7280', rentName: '#111827', rentPrice: '#0d9488', rentDate: '#6b7280', received: '#10b981', unreceived: '#fef08a' };
+  if (!state.ui) state.ui = {};
+  state.ui = Object.assign({}, UI_DEFAULTS, { altColors: true }, state.ui);
+  state.ui.styles = Object.assign({}, STYLE_DEFAULTS, state.ui.styles || {});
+  state.ui.sizes = Object.assign({ act: 11, form: 14, hist: 14 }, state.ui.sizes || {});
+  if (!state.smart) state.smart = { lowStock: 3, overdueDays: 3, debtWarnDays: 30, backupWarnDays: 3, panelEnabled: true };
+
+  let currentTab = 'pos';
+  let activeSection = 'الكل';
+  let cart = [];
+  let returnedSearchQuery = '';
+  let cameraStream = null;
+  let cameraScanTimer = null;
+  let currentFacingMode = 'environment';
+  let pendingItemPhoto = '';
+  let pendingDebtPhoto = '';
+  let pendingRentPhoto = '';
+  let draftRentItems = [];
+  let editingRentLines = [];
+  let isSavingInternal = false;
+  let isApplyingRemote = false;
+  let remotePushTimer = null;
+  let selectedOperation = null;
+  let currentVoucherShareText = '';
+  let isHandlingBackPop = false;
+  let lastTrackedCalendarDay = getTodayLocalDateStr();
+  let activeLogSectionFilter = '';
+  let selectedLogIndices = new Set();
+  let selectedDebtIds = new Set();
+
+  const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtMoney = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' د.ع';
+
+  function formatCleanEquipBaseName(equipNameStr) {
+    return String(equipNameStr || '').replace(/\s*×\s*\d+\s*$/g, '').trim();
+  }
+
+  function getEffectiveRentDays(rentRecord) {
+    if (rentRecord.status === 'returned') {
+      return Math.max(1, parseInt(rentRecord.days, 10) || calculateDaysFromStartDate(rentRecord.startDate));
+    }
+    if (rentRecord.manualDaysOverride && rentRecord.manualDaysValue) {
+      return Math.max(1, parseInt(rentRecord.manualDaysValue, 10) || 1);
+    }
+    return calculateDaysFromStartDate(rentRecord.startDate);
+  }
+
+  function normalizeRentLines(rentRecord) {
+    const baseDays = getEffectiveRentDays(rentRecord);
+    const isActive = rentRecord.status === 'active' && !rentRecord.manualDaysOverride;
+    if (Array.isArray(rentRecord.equipmentItems) && rentRecord.equipmentItems.length > 0) {
+      return rentRecord.equipmentItems.map(it => {
+        const cnt = Math.max(1, parseInt(it.count, 10) || 1);
+        const unitDaily = Number(it.dailyPrice || 0);
+        const itemPrice = Number(it.itemPrice || 0);
+        const lineDays = isActive ? baseDays : (it.days ? Math.max(1, parseInt(it.days, 10) || baseDays) : baseDays);
+        return { name: formatCleanEquipBaseName(it.name) || 'معدة', count: cnt, dailyPrice: unitDaily, itemPrice, days: lineDays };
+      });
+    }
+    const cnt = Math.max(1, parseInt(rentRecord.count, 10) || 1);
+    const unitDaily = (typeof rentRecord.unitDailyPrice === 'number' && !isNaN(rentRecord.unitDailyPrice))
+      ? rentRecord.unitDailyPrice : (Number(rentRecord.dailyPrice || 0) / cnt);
+    return [{ name: formatCleanEquipBaseName(rentRecord.equipName) || 'معدة', count: cnt, dailyPrice: unitDaily, itemPrice: Number(rentRecord.itemPrice || 0), days: baseDays }];
+  }
+
+  function computeRentBreakdown(rentRecord) {
+    const lines = normalizeRentLines(rentRecord);
+    let dailyTotal = 0;
+    let grandTotal = 0;
+    const detailedLines = lines.map(ln => {
+      const lineDaily = ln.count * ln.dailyPrice;
+      const lineTotal = lineDaily * ln.days;
+      dailyTotal += lineDaily;
+      grandTotal += lineTotal;
+      return { ...ln, lineDaily, lineTotal };
+    });
+    return { lines: detailedLines, dailyTotal, grandTotal };
+  }
+
+  function renderRentCardBreakdownHtml(rentRecord, isReturned = false) {
+    const { lines, grandTotal } = computeRentBreakdown(rentRecord);
+    const displayGrandTotal = (isReturned && typeof rentRecord.amount === 'number' && rentRecord.amount > 0 && lines.length === 1)
+      ? rentRecord.amount : grandTotal;
+    const rowsHtml = lines.map(ln => `
+      <div class="rent-line-item">
+        <div>
+          <span><b>${escHtml(ln.name)}</b> × ${ln.count} (${ln.days} يوم)</span>
+          <div class="rent-line-sub">
+            ${ln.count} × ${ln.dailyPrice.toLocaleString()}/يوم
+            <span class="rent-day-total-badge">مجموع اليوم: ${ln.lineDaily.toLocaleString()}</span>
+            × ${ln.days} يوم
+          </div>
+        </div>
+        <span class="rent-line-amount">${ln.lineTotal.toLocaleString()} د.ع</span>
+      </div>
+    `).join('');
+    return `
+      <div class="rent-line-list">${rowsHtml}</div>
+      <hr class="rent-sum-divider">
+      <div class="rent-grand-total-row">
+        <span>${isReturned ? 'المجموع المستلم:' : 'المجموع الكلي:'}</span>
+        <span>${displayGrandTotal.toLocaleString()} د.ع</span>
+      </div>
+    `;
+  }
+
+  function initBackButtonTrap() {
+    try {
+      if (!window.history.state || !window.history.state.sunbulaGuard) {
+        window.history.replaceState({ sunbulaGuard: true, level: 0 }, '');
+        window.history.pushState({ sunbulaGuard: true, level: 1 }, '');
+      }
+      window.addEventListener('popstate', () => {
+        if (isHandlingBackPop) return;
+        isHandlingBackPop = true;
+        try {
+          const openModals = Array.from(document.querySelectorAll('.modal.open'));
+          if (openModals.length > 0) {
+            const top = openModals[openModals.length - 1];
+            if (top.id === 'qrModal') closeQRModal(); else closeModal(top.id);
+          } else if (document.getElementById('searchBox').value.trim()) {
+            document.getElementById('searchBox').value = '';
+            render();
+          } else if (currentTab !== 'pos') {
+            switchTab('pos');
+          }
+          window.history.pushState({ sunbulaGuard: true, level: 1 }, '');
+        } finally {
+          setTimeout(() => { isHandlingBackPop = false; }, 120);
+        }
+      });
+    } catch (_) {}
+  }
+
+  function applyTheme() {
+    const fontFam = (state.typography && state.typography.fontFamily) || "system-ui, -apple-system, sans-serif";
+    const fontSz = (state.typography && parseInt(state.typography.fontSize, 10)) || 14;
+    const z = Object.assign({ act: 11, form: 14, hist: 14 }, (state.ui && state.ui.sizes) || {});
+    const u = Object.assign({}, UI_DEFAULTS, state.ui || {});
+    const root = document.documentElement;
+
+    root.style.setProperty('--app-font-family', fontFam);
+    root.style.setProperty('--app-font-size', `${fontSz}px`);
+    root.style.setProperty('--main-color', u.mainColor || state.mainColor);
+    root.style.setProperty('--accent-color', u.accentColor || state.accentColor);
+    root.style.setProperty('--dt-color', u.dtColor || '#7c3aed');
+    root.style.setProperty('--sz-act', z.act + 'px');
+    root.style.setProperty('--sz-form', z.form + 'px');
+    root.style.setProperty('--sz-hist', z.hist + 'px');
+    root.style.setProperty('--item-name-color', state.colors.itemName);
+    root.style.setProperty('--item-price-color', state.colors.itemPrice);
+    root.style.setProperty('--debt-name-color', state.colors.debtName);
+    root.style.setProperty('--debt-date-color', state.colors.debtDate);
+    root.style.setProperty('--rent-name-color', state.colors.rentName);
+    root.style.setProperty('--rent-price-color', state.colors.rentPrice);
+    root.style.setProperty('--rent-date-color', state.colors.rentDate);
+    root.style.setProperty('--received-color', state.colors.received);
+    root.style.setProperty('--unreceived-color', state.colors.unreceived);
+
+    document.body.style.background = u.bgColor || '#F4F6F8';
+    const hdr = document.querySelector('.header');
+    if (hdr) hdr.style.background = `linear-gradient(135deg, ${u.accentColor} 0%, #F2B21B 50%, ${u.mainColor} 100%)`;
+    const titleEl = document.getElementById('storeTitle');
+    if (titleEl) titleEl.innerText = state.storeName;
+  }
+
+  function getLocalSyncTs() { return Number(localStorage.getItem(SYNC_TS_KEY) || 0); }
+  function setLocalSyncTs(ts) { localStorage.setItem(SYNC_TS_KEY, String(Number(ts) || Date.now())); }
+
+  function save(triggerRemotePush = true) {
+    if (isSavingInternal) return;
+    isSavingInternal = true;
+    try {
+      if (state.liveSync && state.liveSync.enabled) state.liveSync.lastSyncDateTime = getNowDateAnd12Time().full12;
+      localStorage.setItem('sunbula_db_v31', JSON.stringify(state));
+      applyTheme();
+      if (triggerRemotePush && !isApplyingRemote && state.liveSync && state.liveSync.enabled && state.liveSync.syncUrl && state.liveSync.syncUrl.trim()) {
+        const ts = Date.now();
+        setLocalSyncTs(ts);
+        clearTimeout(remotePushTimer);
+        remotePushTimer = setTimeout(() => pushToRemoteSync(state.liveSync.syncUrl.trim(), ts), 900);
+      }
+    } finally {
+      isSavingInternal = false;
+    }
+  }
+
+  function getSnapshotWithoutBackups() {
+    const { emailBackups, driveBackupOperations, lastDriveOperationStatus, ...cleanState } = state;
+    return JSON.parse(JSON.stringify(cleanState));
+  }
+
+  async function pushToRemoteSync(url, ts = Date.now()) {
+    try {
+      await fetch(url, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ email: (state.userEmail || DEFAULT_DRIVE_EMAIL).toLowerCase().trim(), updatedAt: ts, state: getSnapshotWithoutBackups() })
+      });
+      state.liveSync.lastSyncStatus = 'تمت المزامنة تلقائياً';
+      localStorage.setItem('sunbula_db_v31', JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  async function pullFromRemoteSync(silent = false) {
+    const url = (state.liveSync && state.liveSync.syncUrl ? state.liveSync.syncUrl.trim() : '');
+    if (!url) { if (!silent) alert('أدخل رابط المزامنة السحابية أولاً.'); return false; }
+    try {
+      const emailParam = encodeURIComponent((state.userEmail || DEFAULT_DRIVE_EMAIL).toLowerCase().trim());
+      const res = await fetch(`${url}?email=${emailParam}&t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+      const json = await res.json();
+      const incoming = json && json.state ? json.state : json;
+      const remoteTs = json && json.updatedAt ? Number(json.updatedAt) : 0;
+      if (!incoming || (silent && remoteTs > 0 && remoteTs <= getLocalSyncTs())) return false;
+      isApplyingRemote = true;
+      try {
+        if (restoreFromParsedData(incoming, false)) {
+          if (remoteTs > 0) setLocalSyncTs(remoteTs);
+          if (!silent) { alert('تمت مزامنة البيانات من السحابة بنجاح!'); render(); }
+          return true;
+        }
+      } finally { isApplyingRemote = false; }
+    } catch (_) { if (!silent) alert('تعذر السحب من رابط المزامنة حالياً.'); }
+    return false;
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    const navEl = document.getElementById('nav-' + tab);
+    if (navEl) navEl.classList.add('active');
+    render();
+  }
+
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.remove('open');
+  }
+  function closeQRModal() { stopCameraScan(); closeModal('qrModal'); }
+
+  function logAction(section, desc) {
+    state.logs.unshift({ section, desc, time: getNowDateAnd12Time().full12 });
+    save();
+  }
+
+  function openSectionLog(sec) {
+    activeLogSectionFilter = sec;
+    selectedLogIndices = new Set();
+    renderSectionLogModal();
+    document.getElementById('globalLogModal').classList.add('open');
+  }
+
+  function renderSectionLogModal() {
+    const items = [];
+    state.logs.forEach((entry, globalIdx) => { if (entry.section === activeLogSectionFilter) items.push({ entry, globalIdx }); });
+    const toolbarEl = document.getElementById('globalLogToolbar');
+    const contentEl = document.getElementById('globalLogContent');
+    if (!items.length) {
+      toolbarEl.innerHTML = '';
+      contentEl.innerHTML = '<p style="text-align:center; color:#6b7280; padding:15px;">لا توجد عمليات مسجلة.</p>';
+      return;
+    }
+    const allChecked = items.every(x => selectedLogIndices.has(x.globalIdx));
+    toolbarEl.innerHTML = `<div class="log-toolbar">
+      <button type="button" class="btn btn-gray" style="padding:5px 10px; font-size:11px;" onclick="toggleSelectAllSectionLogs()">${allChecked ? '☐ إلغاء التحديد' : '☑ تحديد الكل (' + items.length + ')'}</button>
+      <button type="button" class="btn btn-red" style="padding:5px 10px; font-size:11px;" onclick="deleteSelectedSectionLogs()">🗑️ حذف المحدد (${selectedLogIndices.size})</button>
+    </div>`;
+    contentEl.innerHTML = items.map(({ entry, globalIdx }) => `
+      <div class="log-row-item">
+        <div style="display:flex; align-items:flex-start; gap:8px; flex:1;">
+          <input type="checkbox" ${selectedLogIndices.has(globalIdx) ? 'checked' : ''} style="margin-top:3px; width:16px; height:16px; cursor:pointer;" onchange="toggleSingleLogCheckbox(${globalIdx}, this.checked)">
+          <div><b>${escHtml(entry.desc)}</b><br><span style="color:#6b7280;">${escHtml(formatHistoryDateTime12(entry.time))}</span></div>
+        </div>
+        <button type="button" class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="deleteSingleLogByIdx(${globalIdx})">حذف</button>
+      </div>
+    `).join('');
+  }
+
+  function toggleSingleLogCheckbox(globalIdx, checked) {
+    if (checked) selectedLogIndices.add(globalIdx); else selectedLogIndices.delete(globalIdx);
+    renderSectionLogModal();
+  }
+
+  function toggleSelectAllSectionLogs() {
+    const idxs = state.logs.map((l, i) => l.section === activeLogSectionFilter ? i : -1).filter(i => i >= 0);
+    const allChecked = idxs.length > 0 && idxs.every(i => selectedLogIndices.has(i));
+    if (allChecked) idxs.forEach(i => selectedLogIndices.delete(i));
+    else idxs.forEach(i => selectedLogIndices.add(i));
+    renderSectionLogModal();
+  }
+
+  function deleteSingleLogByIdx(globalIdx) {
+    state.logs.splice(globalIdx, 1);
+    selectedLogIndices = new Set();
+    save();
+    renderSectionLogModal();
+  }
+
+  function deleteSelectedSectionLogs() {
+    if (!selectedLogIndices.size) return alert('اختر عملية واحدة أو اضغط "تحديد الكل" أولاً.');
+    state.logs = state.logs.filter((_, idx) => !selectedLogIndices.has(idx));
+    selectedLogIndices = new Set();
+    save();
+    renderSectionLogModal();
+  }
+
+  /* ===== تحديد الأسماء في قسم الديون وحذف الكل ===== */
+  function toggleSelectDebt(id, checked) {
+    if (checked) selectedDebtIds.add(id); else selectedDebtIds.delete(id);
+    render();
+  }
+
+  function toggleSelectAllDebts() {
+    const allIds = state.debts.map(d => d.id);
+    const allSelected = allIds.length > 0 && allIds.every(id => selectedDebtIds.has(id));
+    if (allSelected) {
+      selectedDebtIds.clear();
+    } else {
+      allIds.forEach(id => selectedDebtIds.add(id));
+    }
+    render();
+  }
+
+  function deleteSelectedDebts() {
+    if (!selectedDebtIds.size) return alert('اختر اسماً واحداً على الأقل أو اضغط "تحديد الكل".');
+    if (!confirm(`هل تريد حذف (${selectedDebtIds.size}) من حسابات الديون المحددة؟`)) return;
+    state.debts = state.debts.filter(d => !selectedDebtIds.has(d.id));
+    selectedDebtIds.clear();
+    logAction('الديون', 'حذف حسابات ديون محددة');
+    save();
+    render();
+  }
+
+  function remindSelectedDebts() {
+    const targets = state.debts.filter(d => selectedDebtIds.has(d.id) && d.amount > 0);
+    if (!targets.length) return alert('اختر عملاء عليهم مبالغ متبقية للتذكير.');
+    const first = targets[0];
+    const phone = String(first.phone || '').replace(/\D/g, '');
+    if (!phone) return alert(`لا يوجد رقم هاتف مسجل للعميل: ${first.name}`);
+    const wa = phone.startsWith('00') ? phone.slice(2) : (phone.startsWith('0') ? '964' + phone.slice(1) : phone);
+    const msg = `مرحباً ${first.name}، نذكّركم بوجود رصيد متبقٍ قدره ${fmtMoney(first.amount)} لدى ${state.storeName}. شكراً لتعاونكم.`;
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function deleteAllDebts() {
+    if (!state.debts.length) return alert('لا توجد ديون لحذفها.');
+    if (!confirm(`⚠️ سيتم حذف جميع الديون (${state.debts.length} حساب) نهائياً. هل تريد المتابعة؟`)) return;
+    if (!confirm('تأكيد أخير: هل أنت متأكد من حذف جميع الديون بالكامل؟')) return;
+    state.debts = [];
+    selectedDebtIds.clear();
+    logAction('الديون', 'حذف جميع الديون');
+    save();
+    render();
+    alert('تم حذف جميع الديون بنجاح.');
+  }
+
+  /* ===== استيراد وتصدير الديون بمعالجة ترميز UTF-8 و windows-1256 ===== */
+  function parseNumberSmart(rawVal) {
+    if (typeof rawVal === 'number') return isNaN(rawVal) ? 0 : rawVal;
+    let s = String(rawVal ?? '').replace(/^\uFEFF/, '').replace(/د\.ع|IQD|دينار/gi, '').trim();
+    if (!s) return NaN;
+    if (/^-?\d+,\d{1,2}$/.test(s)) {
+      s = s.replace(',', '.');
+    } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+      s = s.replace(/,/g, '');
+    } else if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      const parts = s.split(',');
+      if (parts.length === 2 && parts[1].length === 3 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])) {
+        s = parts[0] + parts[1];
+      } else if (parts.length === 2 && parts[1].length <= 2 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])) {
+        s = parts[0] + '.' + parts[1];
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    }
+    const num = Number(s);
+    return isNaN(num) ? NaN : num;
+  }
+
+  function splitCsvLineSmart(line) {
+    const out = [];
+    let cur = '';
+    let inQuotes = false;
+    const delim = line.includes(';') ? ';' : (line.includes('\t') ? '\t' : ',');
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+        else { inQuotes = !inQuotes; }
+      } else if (ch === delim && !inQuotes) {
+        out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  function isDateOnlyString(str) {
+    return /^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}$/.test(String(str || '').trim()) ||
+           /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(String(str || '').trim());
+  }
+
+  function applyImportedDebtRows(rows, mode = 'merge') {
+    if (!Array.isArray(rows) || !rows.length) return alert('الملف فارغ أو لا يحتوي على بيانات ديون.');
+    if (mode === 'replace') state.debts = [];
+
+    let importedCount = 0;
+    const mapByName = new Map();
+    state.debts.forEach(d => mapByName.set(d.name.trim(), d));
+
+    rows.forEach((rawCols, idx) => {
+      const cols = rawCols.map(c => String(c ?? '').replace(/^\uFEFF/, '').trim());
+      if (cols.every(c => !c)) return;
+
+      const c0 = cols[0];
+      const c0Low = c0.toLowerCase();
+      if (idx === 0 && (c0Low.includes('العميل') || c0Low.includes('الاسم') || c0Low === 'name' || c0Low === 'customer')) {
+        return;
+      }
+      if (!c0 || c0 === 'المجموع' || c0 === 'الإجمالي') return;
+
+      let name = c0;
+      let phone = cols[1] && !isDateOnlyString(cols[1]) ? cols[1] : 'لا يوجد';
+      let dateStr = getNowDateAnd12Time().full12;
+      let type = 'دين جديد';
+      let note = '';
+      let amount = NaN;
+
+      const numericCols = [];
+      for (let i = 1; i < cols.length; i++) {
+        if (!isDateOnlyString(cols[i])) {
+          const val = parseNumberSmart(cols[i]);
+          if (!isNaN(val)) numericCols.push({ index: i, value: val, raw: cols[i] });
+        } else {
+          dateStr = formatHistoryDateTime12(cols[i]);
+        }
+      }
+
+      if (cols.length >= 6) {
+        if (cols[2] && isDateOnlyString(cols[2])) dateStr = formatHistoryDateTime12(cols[2]);
+        if (cols[3]) type = cols[3];
+        if (cols[4]) note = cols[4];
+        const amtCandidate = parseNumberSmart(cols[5]);
+        const balCandidate = cols.length >= 7 ? parseNumberSmart(cols[6]) : NaN;
+        amount = !isNaN(amtCandidate) ? amtCandidate : (!isNaN(balCandidate) ? balCandidate : 0);
+      } else if (numericCols.length > 0) {
+        amount = numericCols[0].value;
+        if (cols[3] && !numericCols.some(n => n.index === 3)) note = cols[3];
+        if (cols[4] && isDateOnlyString(cols[4])) dateStr = formatHistoryDateTime12(cols[4]);
+      } else {
+        amount = 0;
+      }
+
+      if (isNaN(amount)) return;
+      if (amount < 0 && type === 'دين جديد') type = 'استلام دفعة';
+
+      let d = mapByName.get(name);
+      if (!d) {
+        d = {
+          id: Date.now() + idx + Math.floor(Math.random() * 1000),
+          name,
+          amount: 0,
+          phone,
+          photo: '',
+          cardColor: '#ffffff',
+          textColor: '#111827',
+          tagColor: '#1d4ed8',
+          tagEmoji: '',
+          history: []
+        };
+        mapByName.set(name, d);
+        state.debts.push(d);
+      } else if (phone && phone !== 'لا يوجد') {
+        d.phone = phone;
+      }
+
+      if (cols.length >= 6) {
+        d.history.unshift({
+          type,
+          amount,
+          date: dateStr,
+          note: note || 'مستورد من ملف إكسل',
+          bgColor: '#ffffff',
+          textColor: '#111827'
+        });
+        d.amount = d.history.reduce((s, h) => s + (Number(h.amount) || 0), 0);
+      } else {
+        d.amount = amount;
+        d.history.unshift({
+          type: amount < 0 ? 'استلام دفعة' : 'رصيد مستورد',
+          amount,
+          date: dateStr,
+          note: note || 'مستورد من ملف إكسل',
+          bgColor: '#ffffff',
+          textColor: '#111827'
+        });
+      }
+      importedCount++;
+    });
+
+    if (importedCount > 0) {
+      logAction('الديون', `استيراد ${importedCount} سجل دين من ملف إكسل (${mode === 'replace' ? 'استبدال' : 'دمج'})`);
+      save();
+      render();
+      alert(`تم استيراد ${importedCount} سجل دين بنجاح!`);
+    } else {
+      alert('لم يتم العثور على بيانات ديون صالحة في الملف.');
+    }
+  }
+
+  function decodeBufferSmart(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+      return new TextDecoder('utf-16le').decode(bytes);
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+      return new TextDecoder('utf-16be').decode(bytes);
+    }
+    const utf8Text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    if (utf8Text.includes('\uFFFD')) {
+      try {
+        return new TextDecoder('windows-1256').decode(bytes);
+      } catch (_) {}
+    }
+    return utf8Text;
+  }
+
+  function restoreDebtsFromExcel(input, mode = 'merge') {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const rawText = decodeBufferSmart(e.target.result);
+        const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (!lines.length) return alert('الملف فارغ.');
+        const rows = lines.map(l => splitCsvLineSmart(l));
+        applyImportedDebtRows(rows, mode);
+      } catch (_) {
+        alert('تعذر قراءة الملف. تأكد أن الملف بصيغة CSV.');
+      } finally {
+        input.value = '';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function downloadCSV(filename, rows) {
+    const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function exportDebtsSummaryCSV() {
+    const rows = [['العميل', 'الهاتف', 'الرصيد المتبقي', 'عدد الحركات', 'آخر حركة']];
+    state.debts.forEach(d => {
+      const last = d.history && d.history[0] ? formatHistoryDateTime12(d.history[0].date) : '';
+      rows.push([d.name, d.phone, d.amount, (d.history || []).length, last]);
+    });
+    downloadCSV(`إجمالي-الديون-${getTodayLocalDateStr()}.csv`, rows);
+  }
+
+  /* ===== النسخ والاحتياط والاستعادة ===== */
+  function recordDriveBackupOperation(email, modeLabel = 'حفظ يدوي') {
+    const snap = getSnapshotWithoutBackups();
+    const nowStr = getNowDateAnd12Time().full12;
+    state.emailBackups[email] = { savedAt: nowStr, data: snap };
+    state.driveBackupOperations.unshift({
+      id: 'op_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      email, savedAt: nowStr, mode: modeLabel,
+      itemsCount: (snap.items || []).length, debtsCount: (snap.debts || []).length, rentsCount: (snap.rents || []).length,
+      data: snap
+    });
+    if (state.driveBackupOperations.length > 30) state.driveBackupOperations = state.driveBackupOperations.slice(0, 30);
+    state.driveAutoBackup.lastRunDateTime = nowStr;
+    state.lastDriveOperationStatus = `تم الحفظ في درايف (${email}) بتاريخ ${nowStr} (${modeLabel})`;
+    save();
+    return nowStr;
+  }
+
+  function backupToDrive() {
+    const emailInput = document.getElementById('emailInput');
+    const email = (emailInput ? emailInput.value.trim() : '') || state.userEmail || DEFAULT_DRIVE_EMAIL;
+    state.userEmail = email;
+    const nowStr = recordDriveBackupOperation(email, 'نسخ إلى درايف');
+    alert(`تم حفظ نسخة في درايف للحساب (${email}) بتاريخ ${nowStr}.`);
+    render();
+  }
+
+  function openDriveBackupsModal() {
+    const emailInput = document.getElementById('emailInput');
+    const currentEmail = (emailInput ? emailInput.value.trim() : '') || state.userEmail || DEFAULT_DRIVE_EMAIL;
+    state.userEmail = currentEmail;
+    if (!state.driveBackupOperations.length) recordDriveBackupOperation(currentEmail, 'نسخة افتراضية');
+    document.getElementById('driveBackupsListContent').innerHTML = state.driveBackupOperations.map(op => `
+      <div class="backup-op-card">
+        <div style="font-size:12px;">
+          <b>${escHtml(op.savedAt)}</b> — <span style="color:#0d9488; font-weight:bold;">${escHtml(op.mode)}</span><br>
+          <span style="color:#4b5563;">الحساب: ${escHtml(op.email)}</span><br>
+          <span style="color:#6b7280; font-size:11px;">أصناف: ${op.itemsCount} | ديون: ${op.debtsCount} | إيجار: ${op.rentsCount}</span>
+        </div>
+        <button type="button" class="btn btn-green" style="white-space:nowrap; font-size:12px;" onclick="restoreDriveOperationById('${op.id}')">استعادة</button>
+      </div>
+    `).join('');
+    document.getElementById('driveBackupsListModal').classList.add('open');
+  }
+
+  function restoreDriveOperationById(opId) {
+    const op = state.driveBackupOperations.find(x => x.id === opId);
+    if (!op || !op.data) return;
+    const backups = state.emailBackups, ops = state.driveBackupOperations, bCfg = state.driveAutoBackup, rCfg = state.driveAutoRestore, syncCfg = state.liveSync;
+    const nowStr = getNowDateAnd12Time().full12;
+    state = {
+      ...JSON.parse(JSON.stringify(op.data)),
+      userEmail: op.email || state.userEmail || DEFAULT_DRIVE_EMAIL,
+      emailBackups: backups, driveBackupOperations: ops, driveAutoBackup: bCfg,
+      driveAutoRestore: { ...rCfg, lastRestoreDateTime: nowStr },
+      liveSync: syncCfg,
+      lastDriveOperationStatus: `تمت الاستعادة من عملية الحفظ بتاريخ ${op.savedAt} (${op.email})`
+    };
+    save(false);
+    closeModal('driveBackupsListModal');
+    alert(`تمت الاستعادة بنجاح من عملية الحفظ بتاريخ ${op.savedAt}.`);
+    render();
+  }
+
+  function runAutoRestoreNow(silent = false) {
+    const email = state.userEmail || DEFAULT_DRIVE_EMAIL;
+    const latestOp = state.driveBackupOperations.find(o => o.email === email) || state.driveBackupOperations[0];
+    const record = latestOp ? { savedAt: latestOp.savedAt, data: latestOp.data } : (state.emailBackups && state.emailBackups[email]);
+    if (!record || !record.data) {
+      if (!silent) alert('لا توجد نسخة محفوظة للاستعادة التلقائية.');
+      return false;
+    }
+    const backups = state.emailBackups, ops = state.driveBackupOperations, bCfg = state.driveAutoBackup, rCfg = state.driveAutoRestore, syncCfg = state.liveSync;
+    const nowStr = getNowDateAnd12Time().full12;
+    state = {
+      ...JSON.parse(JSON.stringify(record.data)),
+      userEmail: email, emailBackups: backups, driveBackupOperations: ops, driveAutoBackup: bCfg,
+      driveAutoRestore: { ...rCfg, lastRestoreDateTime: nowStr },
+      liveSync: syncCfg,
+      lastDriveOperationStatus: `تمت الاستعادة التلقائية من (${record.savedAt}) بتاريخ ${nowStr}`
+    };
+    save(false);
+    if (!silent) { alert(`تمت الاستعادة التلقائية من (${record.savedAt}).`); render(); }
+    return true;
+  }
+
+  function checkScheduledAutoDriveBackup() {
+    if (!state.driveAutoBackup || !state.driveAutoBackup.enabled) return;
+    const targetTime = state.driveAutoBackup.time || '07:40';
+    const now = new Date();
+    const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const runKey = `${getTodayLocalDateStr()} ${targetTime}`;
+    if (currentHHMM >= targetTime && state.driveAutoBackup.lastRunDateTime !== runKey) {
+      recordDriveBackupOperation(state.userEmail || DEFAULT_DRIVE_EMAIL, 'حفظ تلقائي يومي');
+      state.driveAutoBackup.lastRunDateTime = runKey;
+      save();
+      if (currentTab === 'reports') render();
+    }
+  }
+
+  function saveBackupToPhone() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getSnapshotWithoutBackups(), null, 2));
+    const a = document.createElement('a');
+    a.href = dataStr;
+    a.download = `sunbula_${getTodayLocalDateStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    alert('تم حفظ نسخة احتياطية على الهاتف بنجاح.');
+  }
+
+  function restoreFromParsedData(parsed, pushAfter = true) {
+    if (parsed && Array.isArray(parsed.items) && Array.isArray(parsed.debts)) {
+      const backups = state.emailBackups, ops = state.driveBackupOperations, bCfg = state.driveAutoBackup, rCfg = state.driveAutoRestore, syncCfg = state.liveSync;
+      state = {
+        ...state, ...parsed,
+        emailBackups: backups, driveBackupOperations: ops,
+        driveAutoBackup: parsed.driveAutoBackup || bCfg,
+        driveAutoRestore: parsed.driveAutoRestore || rCfg,
+        liveSync: { ...syncCfg, ...(parsed.liveSync || {}), syncUrl: (parsed.liveSync && parsed.liveSync.syncUrl) || syncCfg.syncUrl }
+      };
+      save(pushAfter);
+      return true;
+    }
+    return false;
+  }
+
+  function restoreBackupFromPhone(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          let imported = JSON.parse(e.target.result);
+          if (imported && imported.state) imported = imported.state;
+          if (restoreFromParsedData(imported)) { alert('تم استعادة النسخة من الهاتف بنجاح!'); render(); }
+          else alert('ملف النسخة غير مطابق لهيكل التطبيق.');
+        } catch (_) { alert('تعذر قراءة الملف المختار.'); }
+      };
+      reader.readAsText(input.files[0]);
+    }
+  }
+
+  function exportTextBackup() {
+    const ta = document.getElementById('textBackupArea');
+    const txt = JSON.stringify(getSnapshotWithoutBackups());
+    if (ta) ta.value = txt;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+    alert('تم توليد النص ونسخه إلى الحافظة.');
+  }
+
+  function importTextBackup() {
+    const ta = document.getElementById('textBackupArea');
+    const raw = (ta ? ta.value : '').trim();
+    if (!raw) return alert('الصق نص النسخة أولاً.');
+    try {
+      const obj = JSON.parse(raw);
+      if (restoreFromParsedData(obj.state || obj)) { alert('تمت الاستعادة من النص بنجاح!'); render(); }
+      else alert('النص غير مطابق لهيكل التطبيق.');
+    } catch (_) { alert('صيغة النص غير صحيحة.'); }
+  }
+
+  function drawSimpleQRToCanvas(canvas, text) {
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width, grid = 25, cell = Math.floor((size - 24) / grid), offset = Math.floor((size - cell * grid) / 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#111827';
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    for (let r = 0; r < grid; r++) {
+      for (let c = 0; c < grid; c++) {
+        const ch = text.charCodeAt((r * grid + c) % text.length);
+        if (((hash ^ Math.imul(ch + r * 31, 2654435761) ^ (c * 131)) >>> 0) % 2 === 0) {
+          ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+        }
+      }
+    }
+  }
+
+  function generateQRCode() {
+    const canvas = document.getElementById('qrcodeCanvas');
+    document.getElementById('qrScanResult').innerText = '';
+    document.getElementById('qrModal').classList.add('open');
+    drawSimpleQRToCanvas(canvas, JSON.stringify({ app: 'sunbula', store: state.storeName, items: state.items.length, debts: state.debts.length, rents: state.rents.length }));
+    document.getElementById('qrModeNote').innerText = 'تم توليد الباركود بنجاح. استخدم "اختيار ملف" لقراءة صورة الباركود أو الكاميرا عبر HTTPS.';
+  }
+
+  async function startCameraScan(facingMode = currentFacingMode) {
+    stopCameraScan();
+    currentFacingMode = facingMode;
+    const video = document.getElementById('cameraVideo');
+    const resultEl = document.getElementById('qrScanResult');
+    if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      resultEl.innerText = 'الكاميرا الحية تتطلب اتصال HTTPS؛ استخدم "اختيار ملف" لقراءة صورة الباركود.';
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } }, audio: false });
+      video.srcObject = cameraStream;
+      video.style.display = 'block';
+      await video.play();
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      cameraScanTimer = setInterval(() => {
+        if (video.readyState === video.HAVE_ENOUGH_DATA && typeof jsQR !== 'undefined') {
+          canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const code = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+          if (code && code.data) { stopCameraScan(); handleDecodedQRText(code.data); }
+        }
+      }, 300);
+    } catch (_) { resultEl.innerText = 'تعذر فتح الكاميرا؛ استخدم "اختيار ملف".'; }
+  }
+
+  function switchCameraFacing() { startCameraScan(currentFacingMode === 'environment' ? 'user' : 'environment'); }
+
+  function stopCameraScan() {
+    if (cameraScanTimer) { clearInterval(cameraScanTimer); cameraScanTimer = null; }
+    if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+    const video = document.getElementById('cameraVideo');
+    if (video) { video.pause(); video.srcObject = null; video.style.display = 'none'; }
+  }
+
+  function handleDecodedQRText(rawText) {
+    try {
+      const parsed = JSON.parse(rawText);
+      if (restoreFromParsedData(parsed)) { alert('تم استعادة البيانات من الباركود بنجاح!'); closeQRModal(); render(); return; }
+    } catch (_) {}
+    document.getElementById('qrScanResult').innerText = `تمت قراءة الباركود: ${rawText.slice(0, 120)}`;
+  }
+
+  function scanQRCode(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = img.width; canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          const code = typeof jsQR !== 'undefined' ? jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height) : null;
+          if (code && code.data) handleDecodedQRText(code.data);
+          else document.getElementById('qrScanResult').innerText = 'لم يتم التعرف على باركود واضح في الصورة.';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  function handleGenericPhoto(input, targetType) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 700;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+          if (targetType === 'item') { pendingItemPhoto = dataUrl; const p = document.getElementById('iPhotoPreview'); p.src = dataUrl; p.style.display = 'block'; }
+          else if (targetType === 'debt') { pendingDebtPhoto = dataUrl; const p = document.getElementById('dPhotoPreview'); p.src = dataUrl; p.style.display = 'block'; }
+          else if (targetType === 'debtDetail') {
+            const d = state.debts.find(x => x.id === parseInt(document.getElementById('ddCustomerId').value, 10));
+            if (d) { d.photo = dataUrl; save(); }
+            const imgEl = document.getElementById('ddPhotoImg'); imgEl.src = dataUrl; imgEl.style.display = 'block';
+          } else if (targetType === 'rent') { pendingRentPhoto = dataUrl; const p = document.getElementById('rPhotoPreview'); p.src = dataUrl; p.style.display = 'block'; }
+          else if (targetType === 'rentDetail') {
+            const r = state.rents.find(x => x.id === parseInt(document.getElementById('rdRentId').value, 10));
+            if (r) { r.photo = dataUrl; save(); }
+            const imgEl = document.getElementById('rdPhotoImg'); imgEl.src = dataUrl; imgEl.style.display = 'block';
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  function addToCart(id) {
+    const item = state.items.find(x => x.id === id);
+    if (!item || item.qty <= 0) return alert('النفاد من المخزن');
+    const c = cart.find(x => x.id === id);
+    if (c) c.qty++; else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+    render();
+  }
+
+  function checkoutCart() {
+    if (!cart.length) return alert('السلة فارغة');
+    const total = cart.reduce((s, i) => s + (i.price * i.qty), 0);
+    cart.forEach(ci => { const st = state.items.find(x => x.id === ci.id); if (st) st.qty -= ci.qty; });
+    logAction('البيع', `بيع أصناف بمبلغ ${total.toLocaleString()} د.ع`);
+    alert(`تم البيع بنجاح! الإجمالي: ${total.toLocaleString()} د.ع`);
+    cart = []; save(); render();
+  }
+
+  function addSectionPrompt() {
+    const name = prompt('اسم القسم الجديد:');
+    if (name && name.trim()) {
+      const color = prompt('اختر لون القسم (HEX مثل #2563eb):', '#2563eb') || '#2563eb';
+      state.sections.push({ name: name.trim(), color });
+      save(); render();
+    }
+  }
+
+  function deleteSection(secName) {
+    if (confirm('حذف قسم ' + secName + '؟')) { state.sections = state.sections.filter(x => x.name !== secName); save(); render(); }
+  }
+
+  function openItemModal(id = null) {
+    document.getElementById('iSection').innerHTML = state.sections.map(s => `<option value="${escHtml(s.name)}">${escHtml(s.name)}</option>`).join('');
+    const prev = document.getElementById('iPhotoPreview');
+    if (id) {
+      const item = state.items.find(x => x.id === id);
+      pendingItemPhoto = item.photo || '';
+      document.getElementById('itemModalTitle').innerText = 'تعديل صنف';
+      document.getElementById('iId').value = item.id;
+      document.getElementById('iName').value = item.name;
+      document.getElementById('iSection').value = item.section;
+      document.getElementById('iPrice').value = item.price;
+      document.getElementById('iQty').value = item.qty;
+      document.getElementById('iDelBtn').style.display = 'block';
+      if (pendingItemPhoto) { prev.src = pendingItemPhoto; prev.style.display = 'block'; } else { prev.style.display = 'none'; }
+    } else {
+      pendingItemPhoto = '';
+      document.getElementById('itemModalTitle').innerText = 'إضافة صنف جديد';
+      document.getElementById('iId').value = '';
+      document.getElementById('iName').value = '';
+      document.getElementById('iPrice').value = '';
+      document.getElementById('iQty').value = '10';
+      document.getElementById('iDelBtn').style.display = 'none';
+      prev.style.display = 'none';
+    }
+    document.getElementById('itemModal').classList.add('open');
+  }
+
+  function saveItem() {
+    const id = document.getElementById('iId').value;
+    const name = document.getElementById('iName').value.trim();
+    const section = document.getElementById('iSection').value;
+    const price = parseFloat(document.getElementById('iPrice').value) || 0;
+    const qty = parseInt(document.getElementById('iQty').value, 10) || 0;
+    if (!name) return alert('أدخل اسم الصنف');
+    if (id) {
+      const item = state.items.find(x => x.id == id);
+      item.name = name; item.section = section; item.price = price; item.qty = qty; item.photo = pendingItemPhoto || '';
+    } else {
+      state.items.push({ id: Date.now(), name, section, price, qty, photo: pendingItemPhoto || '', cardColor: '#ffffff', textColor: '#111827' });
+    }
+    pendingItemPhoto = '';
+    logAction('المخزن', `حفظ صنف ${name}`);
+    save(); closeModal('itemModal'); render();
+  }
+
+  function deleteItemAction() {
+    const id = document.getElementById('iId').value;
+    if (confirm('حذف الصنف؟')) { state.items = state.items.filter(i => i.id != id); save(); closeModal('itemModal'); render(); }
+  }
+
+  function openDebtModal() {
+    pendingDebtPhoto = '';
+    document.getElementById('dName').value = '';
+    document.getElementById('dAmount').value = '';
+    document.getElementById('dPhone').value = '';
+    document.getElementById('dNote').value = '';
+    document.getElementById('dPhotoPreview').style.display = 'none';
+    document.getElementById('debtModal').classList.add('open');
+  }
+
+  function saveNewGlobalDebt() {
+    const name = document.getElementById('dName').value.trim();
+    const amount = parseFloat(document.getElementById('dAmount').value) || 0;
+    const phone = document.getElementById('dPhone').value.trim() || 'لا يوجد';
+    const note = document.getElementById('dNote').value.trim();
+    if (!name) return alert('أدخل اسم العميل');
+    if (amount <= 0) return alert('أدخل مبلغاً صحيحاً أكبر من صفر.');
+    const dup = state.debts.find(d => d.name.trim() === name || (phone !== 'لا يوجد' && d.phone === phone));
+    if (dup && !confirm(`يوجد عميل مسجل بنفس الاسم أو الرقم: "${dup.name}". هل تريد إنشاء حساب منفصل؟`)) return;
+    state.debts.unshift({
+      id: Date.now(), name, amount, phone, photo: pendingDebtPhoto || '',
+      cardColor: '#ffffff', textColor: '#111827', tagColor: '#1d4ed8', tagEmoji: '',
+      history: [{ type: 'دين جديد', amount, date: getNowDateAnd12Time().full12, note, bgColor: '#ffffff', textColor: '#111827' }]
+    });
+    pendingDebtPhoto = '';
+    logAction('الديون', `تسجيل دين جديد للعميل ${name}`);
+    save(); closeModal('debtModal'); render();
+  }
+
+  function openDebtDetail(id) {
+    const d = state.debts.find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('ddInlineDeleteConfirm').style.display = 'none';
+    document.getElementById('ddCustomerId').value = d.id;
+    document.getElementById('ddCustomerName').innerText = d.name;
+    document.getElementById('ddCustomerPhone').innerText = 'الهاتف: ' + (d.phone || 'لا يوجد');
+    document.getElementById('ddCustomerBalance').innerText = fmtMoney(d.amount);
+    document.getElementById('ddInputAmount').value = '';
+    document.getElementById('ddInputNote').value = '';
+    document.getElementById('ddTagColor').value = d.tagColor || '#1d4ed8';
+    document.getElementById('ddTagEmoji').value = d.tagEmoji || '';
+    const photoImg = document.getElementById('ddPhotoImg');
+    if (d.photo) { photoImg.src = d.photo; photoImg.style.display = 'block'; } else { photoImg.style.display = 'none'; }
+
+    const hist = d.history || [];
+    const st = Object.assign({}, STYLE_DEFAULTS, (state.ui && state.ui.styles) || {});
+    document.getElementById('ddHistoryList').innerHTML = hist.map((h, idx) => {
+      const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const isPay = Number(h.amount) < 0;
+      const title = (h.note && String(h.note).trim()) ? String(h.note).trim() : 'بدون تفاصيل';
+      let style = '';
+      if (h.bgColor && h.bgColor !== '#ffffff') style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
+      else if (state.ui && state.ui.altColors) style += `background:${ALT_HISTS[idx % ALT_HISTS.length]};`;
+      if (h.textColor) style += `color:${h.textColor};`;
+      return `<div class="history-item t-hist p-${st.hist}" style="${style}" onclick="openEditHistory(${d.id}, ${idx})">
+        <div style="flex:1; min-width:0;">
+          <div class="hist-title">${escHtml(title)}</div>
+          <div style="font-size:10px; margin-top:2px;"><span style="color:#6b7280;">${escHtml(h.type || '')}</span> · <span class="dt-txt">${escHtml(formatHistoryDateTime12(h.date))}</span></div>
+        </div>
+        <div style="text-align:left; white-space:nowrap; margin-right:6px;">
+          <div class="t-num p-${st.nums}" style="font-weight:bold; color:${isPay ? '#dc2626' : '#2563eb'};">${isPay ? '' : '+'}${Number(h.amount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} د.ع</div>
+          <div style="font-size:10px; color:#6b7280; margin-top:2px;">الرصيد: ${after.toLocaleString('en-US', { maximumFractionDigits: 2 })}</div>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('debtDetailModal').classList.add('open');
+  }
+
+  function saveDebtTag() {
+    const d = state.debts.find(x => x.id === Number(document.getElementById('ddCustomerId').value));
+    if (!d) return;
+    d.tagColor = document.getElementById('ddTagColor').value || '#1d4ed8';
+    d.tagEmoji = document.getElementById('ddTagEmoji').value.trim();
+    save(); render(); alert('تم حفظ شكل الاسم.');
+  }
+
+  function openEditHistory(debtId, index) {
+    const d = state.debts.find(x => x.id === debtId);
+    const h = d && d.history ? d.history[index] : null;
+    if (!h) return;
+    document.getElementById('ehIndex').value = index;
+    document.getElementById('ehAmount').value = h.amount;
+    document.getElementById('ehNote').value = h.note || '';
+    document.getElementById('ehColor').value = h.bgColor || '#ffffff';
+    document.getElementById('ehText').value = h.textColor || '#111827';
+    window.currentEditingDebtId = debtId;
+    document.getElementById('editHistoryModal').classList.add('open');
+  }
+
+  function saveHistoryEdit() {
+    const index = document.getElementById('ehIndex').value;
+    const d = state.debts.find(x => x.id === window.currentEditingDebtId);
+    if (!d || !d.history[index]) return;
+    d.history[index].amount = parseFloat(document.getElementById('ehAmount').value) || 0;
+    d.history[index].note = document.getElementById('ehNote').value.trim();
+    d.history[index].bgColor = document.getElementById('ehColor').value || '#ffffff';
+    d.history[index].textColor = document.getElementById('ehText').value || '#111827';
+    d.amount = d.history.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    save(); closeModal('editHistoryModal'); openDebtDetail(d.id); render();
+  }
+
+  function deleteHistoryItem() {
+    const index = document.getElementById('ehIndex').value;
+    const d = state.debts.find(x => x.id === window.currentEditingDebtId);
+    if (!d) return;
+    d.history.splice(index, 1);
+    d.amount = d.history.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    save(); closeModal('editHistoryModal'); openDebtDetail(d.id); render();
+  }
+
+  function addDebtAmount() {
+    const d = state.debts.find(x => x.id == document.getElementById('ddCustomerId').value);
+    const amount = parseFloat(document.getElementById('ddInputAmount').value) || 0;
+    const note = document.getElementById('ddInputNote').value.trim();
+    if (!d || amount <= 0) return alert('أدخل مبلغاً صحيحاً');
+    d.amount += amount;
+    d.history.unshift({ type: 'دين جديد', amount, date: getNowDateAnd12Time().full12, note, bgColor: '#ffffff', textColor: '#111827' });
+    save(); openDebtDetail(d.id); render();
+  }
+
+  function payDebtAmount() {
+    const d = state.debts.find(x => x.id == document.getElementById('ddCustomerId').value);
+    const amount = parseFloat(document.getElementById('ddInputAmount').value) || 0;
+    const note = document.getElementById('ddInputNote').value.trim();
+    if (!d || amount <= 0) return alert('أدخل مبلغاً صحيحاً');
+    d.amount = Math.max(0, d.amount - amount);
+    d.history.unshift({ type: 'استلام دفعة', amount: -amount, date: getNowDateAnd12Time().full12, note, bgColor: '#ffffff', textColor: '#111827' });
+    save(); openDebtDetail(d.id); render();
+  }
+
+  function editCustomerInfo() {
+    const d = state.debts.find(x => x.id == document.getElementById('ddCustomerId').value);
+    if (!d) return;
+    const newName = prompt('اسم العميل:', d.name);
+    if (newName !== null && newName.trim()) d.name = newName.trim();
+    const p = prompt('رقم الهاتف:', d.phone);
+    if (p !== null) d.phone = p;
+    save(); openDebtDetail(d.id); render();
+  }
+
+  function confirmDeleteCurrentDebt() {
+    const id = parseInt(document.getElementById('ddCustomerId').value, 10);
+    state.debts = state.debts.filter(x => x.id !== id);
+    selectedDebtIds.delete(id);
+    document.getElementById('ddInlineDeleteConfirm').style.display = 'none';
+    save(); closeModal('debtDetailModal'); render();
+  }
+
+  function openDebtPdfVoucher() {
+    const d = state.debts.find(x => x.id === parseInt(document.getElementById('ddCustomerId').value, 10));
+    if (!d) return;
+    const rows = (d.history || []).map(h => `<div class="pdf-row"><span>${escHtml(h.type)} (${escHtml(formatHistoryDateTime12(h.date))})${h.note ? ' - ' + escHtml(h.note) : ''}</span><b>${Number(h.amount) > 0 ? '+' : ''}${Number(h.amount).toLocaleString()} د.ع</b></div>`).join('');
+    document.getElementById('pdfModalTitle').innerText = '📄 سند كشف دين (PDF)';
+    document.getElementById('pdfVoucherBody').innerHTML = `<div class="pdf-voucher-header"><div><b style="font-size:15px; color:#0B2A4A;">${escHtml(state.storeName)}</b><br><span style="font-size:11px; color:#6b7280;">سند كشف حساب دين</span></div><span style="font-size:11px;">${escHtml(getNowDateAnd12Time().full12)}</span></div><div class="pdf-row"><span>اسم العميل:</span><b>${escHtml(d.name)}</b></div><div class="pdf-row"><span>رقم الهاتف:</span><b>${escHtml(d.phone || 'لا يوجد')}</b></div><div class="pdf-row"><span>الرصيد المتبقي:</span><b style="color:#b45309; font-size:14px;">${fmtMoney(d.amount)}</b></div><div style="margin-top:8px;">${rows}</div>`;
+    currentVoucherShareText = `${state.storeName} - كشف دين\nالعميل: ${d.name}\nالمتبقي: ${fmtMoney(d.amount)}`;
+    document.getElementById('pdfVoucherModal').classList.add('open');
+  }
+
+  function openRentPdfVoucher() {
+    const r = state.rents.find(x => x.id === parseInt(document.getElementById('rdRentId').value, 10));
+    if (!r) return;
+    const { lines, dailyTotal, grandTotal } = computeRentBreakdown(r);
+    const rows = lines.map(ln => `<div class="pdf-row"><span>${escHtml(ln.name)} × ${ln.count} (اليوم: ${ln.lineDaily.toLocaleString()} × ${ln.days} يوم)</span><b>${ln.lineTotal.toLocaleString()} د.ع</b></div>`).join('');
+    document.getElementById('pdfModalTitle').innerText = '📄 سند إيجار معدة (PDF)';
+    document.getElementById('pdfVoucherBody').innerHTML = `<div class="pdf-voucher-header"><div><b style="font-size:15px; color:#0B2A4A;">${escHtml(state.storeName)}</b></div><span>${r.status === 'active' ? 'نشط' : 'مستلم'}</span></div><div class="pdf-row"><span>المستأجر:</span><b>${escHtml(r.customer)}</b></div><div class="pdf-row"><span>وقت الأخذ:</span><b>${escHtml(formatRentStartDisplay(r))}</b></div>${rows}<div class="pdf-row"><span>الإيجار اليومي:</span><b>${dailyTotal.toLocaleString()} د.ع/يوم</b></div><div class="pdf-row"><span>المجموع الكلي:</span><b style="color:#0d9488;">${grandTotal.toLocaleString()} د.ع</b></div>`;
+    currentVoucherShareText = `${state.storeName} - سند إيجار\nالمستأجر: ${r.customer}\nالمعدات: ${r.equipName}\nالمجموع الكلي: ${grandTotal.toLocaleString()} د.ع`;
+    document.getElementById('pdfVoucherModal').classList.add('open');
+  }
+
+  async function shareCurrentVoucherText() {
+    if (!currentVoucherShareText) return;
+    if (navigator.share) { try { await navigator.share({ title: state.storeName, text: currentVoucherShareText }); return; } catch (_) {} }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(currentVoucherShareText).catch(() => {});
+    alert('تم نسخ نص السند.');
+  }
+
+  function getCardStyle(cardColor, textColor) {
+    const styles = [];
+    if (cardColor && cardColor !== '#ffffff' && cardColor.toLowerCase() !== '#fff') styles.push(`background:${cardColor}`, 'border-right:4px solid var(--main-color)');
+    if (textColor) styles.push(`color:${textColor}`);
+    return styles.join('; ') + (styles.length ? ';' : '');
+  }
+
+  function openOperationMenu(kind, id) {
+    let record = null, title = 'خيارات العملية', subtitle = '';
+    if (kind === 'item') { record = state.items.find(x => x.id === id); if (!record) return; title = `صنف: ${record.name}`; subtitle = `السعر: ${record.price.toLocaleString()} د.ع | الكمية: ${record.qty}`; }
+    else if (kind === 'debt') { record = state.debts.find(x => x.id === id); if (!record) return; title = `دين العميل: ${record.name}`; subtitle = `المتبقي: ${fmtMoney(record.amount)}`; }
+    else if (kind === 'rent') { record = state.rents.find(x => x.id === id); if (!record) return; title = `إيجار: ${record.customer}`; subtitle = `المعدات: ${record.equipName}`; }
+    selectedOperation = { kind, id };
+    document.getElementById('opModalTitle').innerText = title;
+    document.getElementById('opModalSubtitle').innerText = subtitle;
+    document.getElementById('opColorPickerPanel').style.display = 'none';
+    document.getElementById('opInlineDeleteConfirm').style.display = 'none';
+    document.getElementById('opBgColorInput').value = record.cardColor || '#ffffff';
+    document.getElementById('opTextColorInput').value = record.textColor || '#111827';
+    document.getElementById('operationActionsModal').classList.add('open');
+  }
+
+  function toggleOperationColorPicker() {
+    document.getElementById('opInlineDeleteConfirm').style.display = 'none';
+    const p = document.getElementById('opColorPickerPanel');
+    p.style.display = p.style.display === 'none' ? 'block' : 'none';
+  }
+  function setBgPreset(hex) { document.getElementById('opBgColorInput').value = hex; }
+  function setTextPreset(hex) { document.getElementById('opTextColorInput').value = hex; }
+
+  function applyOperationColors() {
+    if (!selectedOperation) return;
+    const bgHex = document.getElementById('opBgColorInput').value || '#ffffff';
+    const txtHex = document.getElementById('opTextColorInput').value || '#111827';
+    const list = selectedOperation.kind === 'item' ? state.items : (selectedOperation.kind === 'debt' ? state.debts : state.rents);
+    const rec = list.find(x => x.id === selectedOperation.id);
+    if (rec) { rec.cardColor = bgHex; rec.textColor = txtHex; }
+    save(); closeModal('operationActionsModal'); render();
+  }
+
+  function triggerOperationEdit() {
+    if (!selectedOperation) return;
+    const { kind, id } = selectedOperation;
+    closeModal('operationActionsModal');
+    if (kind === 'item') openItemModal(id);
+    else if (kind === 'debt') openDebtDetail(id);
+    else if (kind === 'rent') openRentDetailModal(id);
+  }
+
+  function toggleInlineDeleteConfirm() {
+    document.getElementById('opColorPickerPanel').style.display = 'none';
+    const b = document.getElementById('opInlineDeleteConfirm');
+    b.style.display = b.style.display === 'none' ? 'block' : 'none';
+  }
+  function cancelInlineDeleteConfirm() { document.getElementById('opInlineDeleteConfirm').style.display = 'none'; }
+
+  function confirmInlineOperationDelete() {
+    if (!selectedOperation) return;
+    const { kind, id } = selectedOperation;
+    if (kind === 'item') state.items = state.items.filter(x => x.id !== id);
+    else if (kind === 'debt') { state.debts = state.debts.filter(x => x.id !== id); selectedDebtIds.delete(id); }
+    else if (kind === 'rent') state.rents = state.rents.filter(x => x.id !== id);
+    selectedOperation = null;
+    save(); closeModal('operationActionsModal'); render();
+  }
+
+  function openEquipManage() {
+    document.getElementById('equipManageList').innerHTML = state.equipments.map(eq => `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#f9fafb; padding:8px; border-radius:10px; margin-bottom:6px; font-size:13px;">
+        <div><b>${escHtml(eq.name)}</b><br><span style="color:#6b7280; font-size:11px;">العدد: ${eq.total} | الإيجار: ${eq.price.toLocaleString()} د.ع/يوم</span></div>
+        <button class="btn btn-red" style="padding:4px 8px; font-size:10px;" onclick="state.equipments=state.equipments.filter(x=>x.id!==${eq.id});save();openEquipManage()">حذف</button>
+      </div>`).join('');
+    document.getElementById('equipManageModal').classList.add('open');
+  }
+
+  function addNewEquipment() {
+    const name = document.getElementById('newEqName').value.trim();
+    const itemPrice = parseFloat(document.getElementById('newEqItemPrice').value) || 0;
+    const price = parseFloat(document.getElementById('newEqPrice').value) || 0;
+    const total = parseInt(document.getElementById('newEqTotal').value, 10) || 1;
+    if (!name) return alert('أدخل اسم المعدة');
+    const existing = state.equipments.find(x => x.name === name);
+    if (existing) { existing.itemPrice = itemPrice; existing.price = price; existing.total = total; }
+    else state.equipments.push({ id: Date.now(), name, itemPrice, price, total });
+    document.getElementById('newEqName').value = '';
+    save(); openEquipManage();
+  }
+
+  function openRentModal() {
+    pendingRentPhoto = ''; draftRentItems = [];
+    document.getElementById('rEquipSelect').innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${escHtml(eq.name)} (إيجار: ${eq.price.toLocaleString()})</option>`).join('');
+    document.getElementById('rStartDate').value = getTodayLocalDateStr();
+    document.getElementById('rDays').value = '1';
+    document.getElementById('rCustomer').value = '';
+    document.getElementById('rPhone').value = '';
+    document.getElementById('rCount').value = '1';
+    document.getElementById('rNote').value = '';
+    document.getElementById('rPhotoPreview').style.display = 'none';
+    updateRentPrice(); renderDraftRentItems();
+    document.getElementById('rentModal').classList.add('open');
+  }
+
+  function onRentStartDateChange() {
+    document.getElementById('rDays').value = calculateDaysFromStartDate(document.getElementById('rStartDate').value);
+    renderDraftRentItems();
+  }
+
+  function updateRentPrice() {
+    const opt = document.getElementById('rEquipSelect').selectedOptions[0];
+    if (opt) {
+      document.getElementById('rItemPrice').value = opt.getAttribute('data-item-price') || 0;
+      document.getElementById('rDailyPrice').value = opt.getAttribute('data-price') || 0;
+    }
+    renderDraftRentItems();
+  }
+
+  function addEquipToDraftRent() {
+    const sel = document.getElementById('rEquipSelect');
+    if (!sel || !sel.options.length) return;
+    const eq = state.equipments.find(x => String(x.id) === String(sel.value));
+    draftRentItems.push({
+      equipId: sel.value,
+      name: eq ? eq.name : sel.options[sel.selectedIndex].text.split(' (')[0],
+      count: Math.max(1, parseInt(document.getElementById('rCount').value, 10) || 1),
+      itemPrice: parseFloat(document.getElementById('rItemPrice').value) || 0,
+      dailyPrice: parseFloat(document.getElementById('rDailyPrice').value) || 0,
+      days: Math.max(1, parseInt(document.getElementById('rDays').value, 10) || 1)
+    });
+    renderDraftRentItems();
+  }
+
+  function removeDraftRentItem(idx) { draftRentItems.splice(idx, 1); renderDraftRentItems(); }
+
+  function renderDraftRentItems() {
+    const box = document.getElementById('draftRentItemsBox');
+    const totalsBox = document.getElementById('draftRentTotalsBox');
+    if (!box || !totalsBox) return;
+    const defaultDays = Math.max(1, parseInt(document.getElementById('rDays').value, 10) || 1);
+    let items = draftRentItems.map(it => ({ ...it, days: it.days || defaultDays }));
+    if (!items.length) {
+      const sel = document.getElementById('rEquipSelect');
+      if (sel && sel.options.length) {
+        const eq = state.equipments.find(x => String(x.id) === String(sel.value));
+        items.push({ name: eq ? eq.name : 'معدة', count: Math.max(1, parseInt(document.getElementById('rCount').value, 10) || 1), itemPrice: parseFloat(document.getElementById('rItemPrice').value) || 0, dailyPrice: parseFloat(document.getElementById('rDailyPrice').value) || 0, days: defaultDays });
+      }
+      box.innerHTML = `<div style="font-size:11px; color:#6b7280;">أضف عدة معدات ليُحسب مجموع اليوم والمجموع الكلي.</div>`;
+    } else {
+      box.innerHTML = draftRentItems.map((it, idx) => `<div class="draft-equip-row"><div><b>${escHtml(it.name)}</b> × ${it.count} (${it.days || defaultDays} يوم) — <b>${(it.dailyPrice * it.count * (it.days || defaultDays)).toLocaleString()} د.ع</b></div><button type="button" class="btn btn-red" style="padding:3px 8px; font-size:11px;" onclick="removeDraftRentItem(${idx})">حذف</button></div>`).join('');
+    }
+    const sumDaily = items.reduce((s, it) => s + (it.dailyPrice * it.count), 0);
+    const sumTotal = items.reduce((s, it) => s + (it.dailyPrice * it.count * (it.days || defaultDays)), 0);
+    totalsBox.innerHTML = `إيجار اليوم: ${sumDaily.toLocaleString()} د.ع | المجموع الكلي: ${sumTotal.toLocaleString()} د.ع`;
+  }
+
+  function saveRent() {
+    const customer = document.getElementById('rCustomer').value.trim();
+    if (!customer) return alert('أدخل اسم المستأجر');
+    const startDateVal = document.getElementById('rStartDate').value || getTodayLocalDateStr();
+    const startTimeVal = formatTime12HourFromDate(new Date());
+    const autoDays = calculateDaysFromStartDate(startDateVal);
+    const inputDays = Math.max(1, parseInt(document.getElementById('rDays').value, 10) || autoDays);
+    const isCustomDays = inputDays !== autoDays;
+    let itemsList = draftRentItems.map(it => ({ ...it, days: it.days || inputDays }));
+    if (!itemsList.length) {
+      const sel = document.getElementById('rEquipSelect');
+      const eq = state.equipments.find(x => String(x.id) === String(sel.value));
+      itemsList.push({ equipId: sel.value, name: eq ? eq.name : 'معدة', count: Math.max(1, parseInt(document.getElementById('rCount').value, 10) || 1), itemPrice: parseFloat(document.getElementById('rItemPrice').value) || 0, dailyPrice: parseFloat(document.getElementById('rDailyPrice').value) || 0, days: inputDays });
+    }
+    const equipSummary = itemsList.map(it => `${it.name}${it.count > 1 ? ' × ' + it.count : ''}`).join('، ');
+    const totalCount = itemsList.reduce((s, it) => s + it.count, 0);
+    const totalDailyPrice = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count), 0);
+    const totalCalculatedAmount = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count * (it.days || inputDays)), 0);
+    state.rents.unshift({
+      id: Date.now(), customer, equipId: itemsList[0].equipId, equipName: equipSummary,
+      count: totalCount, days: inputDays, manualDaysOverride: isCustomDays, manualDaysValue: isCustomDays ? inputDays : null,
+      amount: totalCalculatedAmount, dailyPrice: totalDailyPrice,
+      unitDailyPrice: itemsList.length === 1 ? itemsList[0].dailyPrice : (totalCount > 0 ? totalDailyPrice / totalCount : totalDailyPrice),
+      phone: document.getElementById('rPhone').value || 'لا يوجد', startDate: startDateVal, startTime12: startTimeVal,
+      status: 'active', note: document.getElementById('rNote').value.trim(), photo: pendingRentPhoto || '',
+      cardColor: '#ffffff', textColor: '#111827', equipmentItems: itemsList
+    });
+    draftRentItems = []; pendingRentPhoto = '';
+    logAction('الإيجار', `تأجير ${equipSummary} للمستأجر ${customer}`);
+    save(); closeModal('rentModal'); render();
+  }
+
+  function syncRdNewEquipDefaults() {
+    const opt = document.getElementById('rdNewEquipSelect').selectedOptions[0];
+    if (opt) {
+      document.getElementById('rdNewItemPrice').value = opt.getAttribute('data-item-price') || 0;
+      document.getElementById('rdNewDailyPrice').value = opt.getAttribute('data-price') || 0;
+    }
+  }
+
+  function appendEquipIntoCurrentRent() {
+    const sel = document.getElementById('rdNewEquipSelect');
+    const eq = state.equipments.find(x => String(x.id) === String(sel.value));
+    const newDate = document.getElementById('rdNewEquipDate').value || document.getElementById('rdStartDate').value || getTodayLocalDateStr();
+    editingRentLines.push({
+      name: eq ? eq.name : 'معدة',
+      count: Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value, 10) || 1),
+      itemPrice: parseFloat(document.getElementById('rdNewItemPrice').value) || 0,
+      dailyPrice: parseFloat(document.getElementById('rdNewDailyPrice').value) || 0,
+      days: calculateDaysFromStartDate(newDate)
+    });
+    renderRdLinesEditorAndCalc(true);
+  }
+
+  function addNewEquipEntryForRent() {
+    const parentRent = state.rents.find(x => x.id === parseInt(document.getElementById('rdRentId').value, 10));
+    if (!parentRent) return;
+    const sel = document.getElementById('rdNewEquipSelect');
+    const eq = state.equipments.find(x => String(x.id) === String(sel.value));
+    const eqName = eq ? eq.name : 'معدة';
+    const newDate = document.getElementById('rdNewEquipDate').value || getTodayLocalDateStr();
+    const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value, 10) || 1);
+    const newDailyPrice = parseFloat(document.getElementById('rdNewDailyPrice').value) || 0;
+    const newDays = calculateDaysFromStartDate(newDate);
+    state.rents.unshift({
+      id: Date.now(), customer: parentRent.customer, equipId: eq ? eq.id : sel.value,
+      equipName: `${eqName}${newCount > 1 ? ' × ' + newCount : ''}`, count: newCount, days: newDays,
+      dailyPrice: newDailyPrice * newCount, unitDailyPrice: newDailyPrice, amount: newDailyPrice * newCount * newDays,
+      phone: parentRent.phone || 'لا يوجد', startDate: newDate, startTime12: formatTime12HourFromDate(new Date()),
+      status: 'active', note: parentRent.note || '', photo: parentRent.photo || '',
+      equipmentItems: [{ name: eqName, count: newCount, dailyPrice: newDailyPrice, days: newDays }]
+    });
+    save(); closeModal('rentDetailModal'); render();
+  }
+
+  function onRdDateChange() {
+    const autoDays = calculateDaysFromStartDate(document.getElementById('rdStartDate').value);
+    document.getElementById('rdDays').value = autoDays;
+    editingRentLines = editingRentLines.map(ln => ({ ...ln, days: autoDays }));
+    renderRdLinesEditorAndCalc(true);
+  }
+
+  function updateRdLineField(idx, field, val) {
+    if (!editingRentLines[idx]) return;
+    if (field === 'count') editingRentLines[idx].count = Math.max(1, parseInt(val, 10) || 1);
+    else if (field === 'dailyPrice') editingRentLines[idx].dailyPrice = Math.max(0, parseFloat(val) || 0);
+    else if (field === 'days') editingRentLines[idx].days = Math.max(1, parseInt(val, 10) || 1);
+    renderRdLinesEditorAndCalc(false);
+  }
+
+  function renderRdLinesEditorAndCalc(rebuildInputs = true) {
+    const editorBox = document.getElementById('rdEquipmentRowsEditor');
+    const breakdownBox = document.getElementById('rdLinesBreakdownBox');
+    const totalDisp = document.getElementById('rdLiveTotalDisplay');
+    if (rebuildInputs && editorBox) {
+      editorBox.innerHTML = editingRentLines.map((ln, idx) => `
+        <div class="edit-equip-row-card">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>${escHtml(ln.name)}</b><span>${(ln.count * ln.dailyPrice * ln.days).toLocaleString()} د.ع</span></div>
+          <div style="display:flex; gap:6px;">
+            <input type="number" min="1" class="form-control" style="padding:6px; font-size:12px;" value="${ln.count}" oninput="updateRdLineField(${idx}, 'count', this.value)">
+            <input type="number" min="0" class="form-control" style="padding:6px; font-size:12px;" value="${ln.dailyPrice}" oninput="updateRdLineField(${idx}, 'dailyPrice', this.value)">
+            <input type="number" min="1" class="form-control" style="padding:6px; font-size:12px; width:70px;" value="${ln.days}" oninput="updateRdLineField(${idx}, 'days', this.value)">
+          </div>
+        </div>`).join('');
+    }
+    let grandTotal = 0;
+    if (breakdownBox) {
+      breakdownBox.innerHTML = editingRentLines.map(ln => {
+        const lineDaily = ln.count * ln.dailyPrice;
+        const lineTotal = lineDaily * ln.days;
+        grandTotal += lineTotal;
+        return `<div style="display:flex; justify-content:space-between;"><span><b>${escHtml(ln.name)}</b> × ${ln.count} (${ln.days} يوم)</span><b>${lineTotal.toLocaleString()} د.ع</b></div>`;
+      }).join('');
+    }
+    if (totalDisp) totalDisp.innerText = `${grandTotal.toLocaleString()} د.ع`;
+  }
+
+  function recalcRentDetailLive() {
+    const newDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || 1);
+    editingRentLines = editingRentLines.map(ln => ({ ...ln, days: newDays }));
+    renderRdLinesEditorAndCalc(true);
+  }
+
+  function openRentDetailModal(id) {
+    const r = state.rents.find(x => x.id === id);
+    if (!r) return;
+    const breakdown = computeRentBreakdown(r);
+    editingRentLines = breakdown.lines.map(ln => ({ ...ln }));
+    document.getElementById('rdRentId').value = r.id;
+    document.getElementById('rdCustomer').value = r.customer;
+    document.getElementById('rdPhone').value = r.phone;
+    document.getElementById('rdStartDate').value = r.startDate || getTodayLocalDateStr();
+    document.getElementById('rdDays').value = r.status === 'active' ? getEffectiveRentDays(r) : (r.days || 1);
+    document.getElementById('rdNote').value = r.note || '';
+    renderRdLinesEditorAndCalc(true);
+    document.getElementById('rdAddNewEquipBox').style.display = r.status === 'active' ? 'block' : 'none';
+    if (r.status === 'active') {
+      document.getElementById('rdNewEquipSelect').innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${escHtml(eq.name)}</option>`).join('');
+      document.getElementById('rdNewEquipDate').value = getTodayLocalDateStr();
+      syncRdNewEquipDefaults();
+    }
+    const photoImg = document.getElementById('rdPhotoImg');
+    if (r.photo) { photoImg.src = r.photo; photoImg.style.display = 'block'; } else { photoImg.style.display = 'none'; }
+    document.getElementById('rdExtraInfo').innerHTML = `${formatRentStartDisplay(r)}<br>المجموع الكلي: <b>${breakdown.grandTotal.toLocaleString()} د.ع</b>`;
+    document.getElementById('rentDetailModal').classList.add('open');
+  }
+
+  function saveRentEdit() {
+    const r = state.rents.find(x => x.id == document.getElementById('rdRentId').value);
+    if (!r) return;
+    const newStartDate = document.getElementById('rdStartDate').value || r.startDate;
+    const autoDays = calculateDaysFromStartDate(newStartDate);
+    const editedDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || autoDays);
+    r.customer = document.getElementById('rdCustomer').value.trim();
+    r.phone = document.getElementById('rdPhone').value.trim();
+    r.startDate = newStartDate;
+    r.days = editedDays;
+    r.manualDaysOverride = editedDays !== autoDays;
+    r.manualDaysValue = r.manualDaysOverride ? editedDays : null;
+    r.equipmentItems = editingRentLines.map(ln => ({ ...ln, days: ln.days || editedDays }));
+    r.equipName = r.equipmentItems.map(it => `${it.name}${it.count > 1 ? ' × ' + it.count : ''}`).join('، ');
+    r.dailyPrice = r.equipmentItems.reduce((s, it) => s + (it.count * it.dailyPrice), 0);
+    r.amount = r.equipmentItems.reduce((s, it) => s + (it.count * it.dailyPrice * it.days), 0);
+    r.note = document.getElementById('rdNote').value.trim();
+    save(); closeModal('rentDetailModal'); render();
+  }
+
+  function deleteRentRecord() {
+    const id = document.getElementById('rdRentId').value;
+    if (confirm('حذف السجل؟')) { state.rents = state.rents.filter(x => x.id != id); save(); closeModal('rentDetailModal'); render(); }
+  }
+
+  function openReturnModal(id, event) {
+    event.stopPropagation();
+    const r = state.rents.find(x => x.id === id);
+    const { dailyTotal, grandTotal } = computeRentBreakdown(r);
+    r.days = getEffectiveRentDays(r);
+    r.dailyPrice = dailyTotal;
+    r.calculatedDue = grandTotal;
+    document.getElementById('retRentId').value = r.id;
+    document.getElementById('retEquipName').innerText = `${r.customer} — ${r.equipName}`;
+    document.getElementById('retDetails').innerText = `${formatRentStartDisplay(r)} | ${dailyTotal.toLocaleString()} د.ع/يوم`;
+    document.getElementById('retTotalDue').innerText = fmtMoney(r.calculatedDue);
+    document.getElementById('returnRentModal').classList.add('open');
+  }
+
+  function finishReturnRent(type) {
+    const r = state.rents.find(x => x.id == document.getElementById('retRentId').value);
+    const nowInfo = getNowDateAnd12Time();
+    r.status = 'returned';
+    r.returnDate = nowInfo.dateStr;
+    r.returnTime12 = nowInfo.time12;
+    r.amount = r.calculatedDue;
+    if (type === 'account') {
+      let d = state.debts.find(x => x.name === r.customer);
+      if (!d) {
+        d = { id: Date.now(), name: r.customer, amount: 0, phone: r.phone, photo: r.photo || '', cardColor: '#ffffff', textColor: '#111827', tagColor: '#1d4ed8', tagEmoji: '', history: [] };
+        state.debts.unshift(d);
+      }
+      d.amount += r.calculatedDue;
+      d.history.unshift({ type: 'أجور إيجار', amount: r.calculatedDue, date: nowInfo.full12, bgColor: '#ffffff', textColor: '#111827' });
+    }
+    logAction('الإيجار', `استلام معدات (${r.equipName}) من ${r.customer}`);
+    save(); closeModal('returnRentModal'); render();
+  }
+
+  function buildReturnedRentsHtml() {
+    const list = state.rents.filter(r => r.status === 'returned' && (r.customer.toLowerCase().includes(returnedSearchQuery) || r.equipName.toLowerCase().includes(returnedSearchQuery)));
+    if (!list.length) return '<p style="text-align:center; color:#6b7280; font-size:12px; padding:10px;">لا توجد عمليات مستلمة مطابقة.</p>';
+    return list.map(r => `
+      <div class="card compact-rent" onclick="openRentDetailModal(${r.id})" style="${getCardStyle(r.cardColor, r.textColor)} border-right:3px solid #059669;">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><div class="rent-big-name">${escHtml(r.customer)}</div><span style="background:#d1fae5; color:#065f46; padding:2px 8px; border-radius:8px; font-size:10px; font-weight:bold;">مستلم</span></div>
+        <div class="rent-dates-inline">${escHtml(formatRentStartDisplay(r))}<br>${escHtml(formatRentReturnDisplay(r))}</div>
+        ${renderRentCardBreakdownHtml(r, true)}
+      </div>`).join('');
+  }
+
+  function updateReturnedSearchList(inputEl) {
+    returnedSearchQuery = (inputEl.value || '').toLowerCase();
+    const c = document.getElementById('returnedRentsList');
+    if (c) c.innerHTML = buildReturnedRentsHtml();
+  }
+
+  function shadeHex(hex, pct) {
+    const n = parseInt(String(hex || '#1d4ed8').replace('#', ''), 16);
+    if (isNaN(n)) return '#1d4ed8';
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const t = pct < 0 ? 0 : 255, p = Math.abs(pct);
+    r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
+    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function decorateAndStyleCards(area) {
+    const st = Object.assign({}, STYLE_DEFAULTS, (state.ui && state.ui.styles) || {});
+    if (state.ui && state.ui.altColors) {
+      area.querySelectorAll(':scope > .card').forEach((c, i) => {
+        if (!c.style.backgroundColor) c.style.backgroundColor = ALT_CARDS[i % ALT_CARDS.length];
+      });
+    }
+    area.querySelectorAll(':scope > .card').forEach(c => c.classList.add('t-card', 'p-' + st.cards));
+    area.querySelectorAll('.sec-chip').forEach(s => s.classList.add('t-sec', 'p-' + st.sections));
+
+    area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
+      const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
+      const d = m ? state.debts.find(x => x.id === Number(m[1])) : null;
+      const el = card.querySelector('.clickable-name');
+      if (d && el) {
+        const span = document.createElement('span');
+        span.className = 't-name p-' + st.names;
+        const col = d.tagColor || '#1d4ed8';
+        if (st.names === '3d') {
+          span.style.background = `linear-gradient(160deg, ${shadeHex(col, 0.25)} 0%, ${col} 55%, ${shadeHex(col, -0.25)} 100%)`;
+          span.style.boxShadow = `0 4px 0 ${shadeHex(col, -0.4)}, 0 6px 12px rgba(0,0,0,.25)`;
+        } else if (st.names === 'flat') span.style.background = col;
+        else if (st.names === 'neon') span.style.color = col;
+        span.textContent = (d.tagEmoji ? d.tagEmoji + ' ' : '') + d.name;
+        el.replaceWith(span);
+      }
+    });
+  }
+
+  function render() {
+    try {
+      renderInner();
+    } catch (err) {
+      const box = document.getElementById('mainContent');
+      if (box) {
+        box.innerHTML = `<div class="card" style="color:#b91c1c; cursor:default;">
+          <b>⚠️ خطأ في العرض:</b><br>
+          <span style="font-size:12px; direction:ltr; display:block; margin-top:6px;">${escHtml((err && err.message) || err)}</span>
+        </div>`;
+      }
+    }
+  }
+
+  function renderInner() {
+    const area = document.getElementById('mainContent');
+    const searchInput = document.getElementById('searchBox');
+    const clearBtn = document.getElementById('sbClear');
+    const q = (searchInput ? searchInput.value : '').toLowerCase();
+    if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+
+    if (q.trim()) {
+      const matchItems = state.items.filter(i => i.name.toLowerCase().includes(q.trim()));
+      const matchDebts = state.debts.filter(d => d.name.toLowerCase().includes(q.trim()));
+      const matchRents = state.rents.filter(r => r.customer.toLowerCase().includes(q.trim()) || r.equipName.toLowerCase().includes(q.trim()));
+      area.innerHTML = `
+        <b style="font-size:14px; display:block; margin-bottom:10px;">نتائج البحث عن: "${escHtml(q.trim())}"</b>
+        ${matchItems.map(i => `<div class="card" style="${getCardStyle(i.cardColor, i.textColor)}" onclick="openItemModal(${i.id})"><b class="clickable-name">صنف: ${escHtml(i.name)}</b><br><span style="color:var(--item-price-color); font-size:12px;">السعر: ${i.price.toLocaleString()} د.ع</span></div>`).join('')}
+        ${matchDebts.map(d => `<div class="card" style="${getCardStyle(d.cardColor, d.textColor)}" onclick="openDebtDetail(${d.id})"><b class="clickable-name">مدين: ${escHtml(d.name)}</b><br><span style="color:#b45309; font-size:12px;">المتبقي: ${fmtMoney(d.amount)}</span></div>`).join('')}
+        ${matchRents.map(r => `<div class="card" style="${getCardStyle(r.cardColor, r.textColor)}" onclick="openRentDetailModal(${r.id})"><div class="rent-big-name">${escHtml(r.customer)}</div>${renderRentCardBreakdownHtml(r, r.status === 'returned')}</div>`).join('')}
+        ${!matchItems.length && !matchDebts.length && !matchRents.length ? '<p style="text-align:center; color:#6b7280; padding:20px;">لا توجد نتائج مطابقة.</p>' : ''}
+      `;
+      return;
+    }
+
+    if (currentTab === 'pos') {
+      area.innerHTML = `
+        <div style="background:white; padding:12px; border-radius:14px; margin-bottom:10px;">
+          <b style="font-size:14px; display:block; margin-bottom:8px;">🛒 قائمة البيع الحالية</b>
+          ${!cart.length ? '<p style="color:#6b7280; font-size:12px;">السلة فارغة.</p>' : `
+            ${cart.map(ci => `<div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0;"><div><b>${escHtml(ci.name)}</b> × ${ci.qty}</div><div>${(ci.price * ci.qty).toLocaleString()} د.ع</div></div>`).join('')}
+            <div style="display:flex; justify-content:space-between; margin-top:8px; border-top:1px solid #eee; padding-top:6px;">
+              <b>الإجمالي: ${cart.reduce((s, i) => s + (i.price * i.qty), 0).toLocaleString()} د.ع</b>
+              <button class="btn btn-green" onclick="checkoutCart()">إتمام البيع</button>
+            </div>
+          `}
+        </div>
+        ${state.items.map(i => `<div class="card" onclick="openItemModal(${i.id})" style="${getCardStyle(i.cardColor, i.textColor)} display:flex; justify-content:space-between; align-items:center;"><div><b class="clickable-name">${escHtml(i.name)}</b><br><span style="font-size:12px; color:var(--item-price-color);">السعر: ${Number(i.price || 0).toLocaleString()} د.ع</span></div><button class="btn btn-blue" onclick="event.stopPropagation();addToCart(${i.id})">+ إضافة</button></div>`).join('')}
+      `;
+      decorateAndStyleCards(area);
+    }
+    else if (currentTab === 'store') {
+      const filtered = state.items.filter(i => (activeSection === 'الكل' || i.section === activeSection));
+      area.innerHTML = `
+        <div style="display:flex; gap:8px; margin-bottom:10px;"><button class="q-btn q-item" style="flex:1; padding:10px;" onclick="openItemModal()">📦 إضافة صنف جديد</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <b style="font-size:13px;">الأقسام والأصناف</b>
+          <button class="btn btn-blue" style="padding:5px 10px; font-size:11px;" onclick="addSectionPrompt()">+ قسم بلون جديد</button>
+        </div>
+        <div class="sections-bar">
+          <div class="sec-chip ${activeSection === 'الكل' ? 'active' : ''}" onclick="activeSection='الكل';render()">الكل</div>
+          ${state.sections.map(s => `<div class="sec-chip ${activeSection === s.name ? 'active' : ''}" style="border-color:${escHtml(s.color)};" onclick="activeSection='${escHtml(s.name)}';render()"><span style="color:${escHtml(s.color)};">●</span> <span>${escHtml(s.name)}</span> <span style="color:#ef4444;" onclick="event.stopPropagation();deleteSection('${escHtml(s.name)}')">✖</span></div>`).join('')}
+        </div>
+        ${filtered.map(i => `<div class="card" onclick="openItemModal(${i.id})" style="${getCardStyle(i.cardColor, i.textColor)} display:flex; justify-content:space-between; align-items:center;"><div><b class="clickable-name" style="font-size:15px;">${escHtml(i.name)}</b><div style="font-size:12px; opacity:0.8;">القسم: ${escHtml(i.section)} | الكمية: ${i.qty}</div></div><div style="color:var(--item-price-color); font-weight:bold; font-size:15px;">${i.price.toLocaleString()} د.ع</div></div>`).join('')}
+      `;
+      decorateAndStyleCards(area);
+    }
+    else if (currentTab === 'debts') {
+      const totalDebt = state.debts.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      let totalReceived = 0, totalUnreceived = 0;
+      state.debts.forEach(d => {
+        (d.history || []).forEach(h => {
+          if (Number(h.amount) < 0) totalReceived += Math.abs(Number(h.amount));
+          else totalUnreceived += Number(h.amount || 0);
+        });
+      });
+
+      const allSelected = state.debts.length > 0 && state.debts.every(d => selectedDebtIds.has(d.id));
+      const selectedSum = state.debts.filter(d => selectedDebtIds.has(d.id)).reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+      area.innerHTML = `
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button class="q-btn q-debt" style="flex:1; padding:10px;" onclick="openDebtModal()">➕ دين جديد</button>
+          <button class="btn btn-gray" style="padding:5px 10px; font-size:11px;" onclick="openSectionLog('الديون')">📜 سجل</button>
+        </div>
+
+        <div class="sum-box">
+          <div style="font-size:12px; opacity:0.9; margin-bottom:4px;">إجمالي الديون الكلية</div>
+          <h2 style="font-size:22px; margin-bottom:10px;">${fmtMoney(totalDebt)}</h2>
+          <div style="display:flex; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.3); padding-top:8px; font-size:12px;">
+            <div>العمليات المستلمة: <b style="color: var(--received-color);">${fmtMoney(totalReceived)}</b></div>
+            <div>غير المستلمة: <b style="color: var(--unreceived-color);">${fmtMoney(totalUnreceived)}</b></div>
+          </div>
+        </div>
+
+        ${state.debts.length ? `
+          <div class="debt-select-bar">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:bold; cursor:pointer;">
+              <input type="checkbox" ${allSelected ? 'checked' : ''} style="width:16px; height:16px;" onchange="toggleSelectAllDebts()">
+              <span>${allSelected ? 'إلغاء تحديد الكل' : 'تحديد الكل'} (${selectedDebtIds.size}/${state.debts.length})</span>
+            </label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${selectedDebtIds.size ? `<span style="font-size:11px; color:#1e40af; font-weight:bold; align-self:center;">مجموع المحدد: ${fmtMoney(selectedSum)}</span>` : ''}
+              ${selectedDebtIds.size ? `<button type="button" class="btn btn-green" style="padding:4px 8px; font-size:11px;" onclick="remindSelectedDebts()">📱 تذكير</button>` : ''}
+              ${selectedDebtIds.size ? `<button type="button" class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="deleteSelectedDebts()">🗑️ حذف المحدد</button>` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        ${state.debts.map(d => {
+          const isChecked = selectedDebtIds.has(d.id);
+          return `
+            <div class="card" onclick="openDebtDetail(${d.id})" style="${getCardStyle(d.cardColor, d.textColor)} display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" ${isChecked ? 'checked' : ''} style="width:18px; height:18px; cursor:pointer;" onclick="event.stopPropagation(); toggleSelectDebt(${d.id}, this.checked)">
+                <div>
+                  <b class="clickable-name" style="font-size:15px;">${escHtml(d.name)}</b><br>
+                  <span style="font-size:11px; opacity:0.8;">📞 ${escHtml(d.phone || 'لا يوجد')}</span>
+                </div>
+              </div>
+              <div style="font-weight:bold; color:var(--price-color); font-size:16px; white-space:nowrap;">${fmtMoney(d.amount)}</div>
+            </div>
+          `;
+        }).join('')}
+      `;
+      decorateAndStyleCards(area);
+    }
+    else if (currentTab === 'rents') {
+      const activeRentsHtml = state.rents.filter(r => r.status === 'active').map(r => `
+        <div class="card" onclick="openRentDetailModal(${r.id})" style="${getCardStyle(r.cardColor, r.textColor)} border-right:4px solid #2563eb;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div class="rent-big-name">${escHtml(r.customer)}</div>
+              <div class="rent-dates-inline">${escHtml(formatRentStartDisplay(r))}</div>
+            </div>
+            <button class="btn btn-red" style="padding:5px 10px; font-size:11px;" onclick="openReturnModal(${r.id}, event)">استلام</button>
+          </div>
+          ${renderRentCardBreakdownHtml(r, false)}
+        </div>
+      `).join('');
+
+      area.innerHTML = `
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <button class="q-btn q-rent" style="flex:1; padding:10px;" onclick="openRentModal()">🛠️ إيجار جديد</button>
+          <button class="btn btn-gray" style="padding:5px 10px; font-size:11px;" onclick="openSectionLog('الإيجار')">📜 سجل</button>
+          <button class="btn btn-blue" style="padding:5px 10px; font-size:11px;" onclick="openEquipManage()">⚙️ إدارة المعدات</button>
+        </div>
+        <b style="font-size:13px; display:block; margin:8px 0;">قيد الإيجار النشط</b>
+        ${activeRentsHtml || '<p style="text-align:center; color:#6b7280; font-size:12px; padding:10px;">لا توجد إيجارات نشطة حالياً.</p>'}
+        <b style="font-size:13px; display:block; margin:15px 0 8px;">سجل الإيجارات المنتهية (المستلمة)</b>
+        <input type="text" id="returnedSearchInput" class="search-input" style="margin-bottom:8px;" placeholder="🔍 بحث في العمليات المستلمة..." value="${escHtml(returnedSearchQuery)}" oninput="updateReturnedSearchList(this)">
+        <div id="returnedRentsList">${buildReturnedRentsHtml()}</div>
+      `;
+      decorateAndStyleCards(area);
+    }
+    else if (currentTab === 'reports') {
+      const curFont = (state.typography && state.typography.fontFamily) || "system-ui, -apple-system, sans-serif";
+      const curSize = (state.typography && parseInt(state.typography.fontSize, 10)) || 14;
+      const u = Object.assign({}, UI_DEFAULTS, state.ui || {});
+      const z = Object.assign({ act: 11, form: 14, hist: 14 }, (state.ui && state.ui.sizes) || {});
+      const st = Object.assign({}, STYLE_DEFAULTS, (state.ui && state.ui.styles) || {});
+
+      area.innerHTML = `
+        <div class="card" style="cursor:default; border:1px solid #99f6e4;">
+          <b style="font-size:14px; display:block; margin-bottom:8px;">💾 طرق الحفظ والاستعادة</b>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn btn-teal" onclick="backupToDrive()">☁️ نسخ إلى درايف</button>
+            <button type="button" class="btn btn-green" onclick="openDriveBackupsModal()">📥 استعادة من درايف</button>
+            <button type="button" class="btn btn-blue" onclick="saveBackupToPhone()">📱 حفظ ملف JSON</button>
+            <button type="button" class="btn btn-gray" onclick="document.getElementById('phoneBackupFile').click()">📂 استعادة ملف JSON</button>
+            <button type="button" class="btn btn-green" onclick="document.getElementById('excelDebtMergeFile').click()">📥 استيراد إكسل (دمج)</button>
+            <button type="button" class="btn btn-amber" onclick="document.getElementById('excelDebtReplaceFile').click()">🔄 استيراد إكسل (استبدال)</button>
+            <button type="button" class="btn btn-teal" onclick="exportDebtsSummaryCSV()">📤 تصدير الديون CSV</button>
+            <button type="button" class="btn btn-red" onclick="deleteAllDebts()">🗑️ حذف جميع الديون</button>
+          </div>
+          <input type="file" id="phoneBackupFile" accept=".json,application/json" style="display:none;" onchange="restoreBackupFromPhone(this)">
+          <input type="file" id="excelDebtMergeFile" accept=".csv,.xlsx,.xls,text/csv" style="display:none;" onchange="restoreDebtsFromExcel(this, 'merge')">
+          <input type="file" id="excelDebtReplaceFile" accept=".csv,.xlsx,.xls,text/csv" style="display:none;" onchange="restoreDebtsFromExcel(this, 'replace')">
+          ${state.lastDriveOperationStatus ? `<div class="status-banner">✅ ${escHtml(state.lastDriveOperationStatus)}</div>` : ''}
+        </div>
+
+        <div class="card" style="cursor:default; border:1px solid #c4b5fd;">
+          <b style="font-size:14px; display:block; margin-bottom:8px;">🎛️ المظهر والأحجام وصيغ العرض</b>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="form-group"><label>لون التاريخ والوقت</label><input type="color" id="uiDt" class="form-control" value="${u.dtColor}" style="height:38px; padding:2px;"></div>
+            <div class="form-group"><label>لون الخلفية</label><input type="color" id="uiBg" class="form-control" value="${u.bgColor}" style="height:38px; padding:2px;"></div>
+            <div class="form-group"><label>اللون الرئيسي</label><input type="color" id="uiMain" class="form-control" value="${u.mainColor}" style="height:38px; padding:2px;"></div>
+            <div class="form-group"><label>لون التمييز</label><input type="color" id="uiAccent" class="form-control" value="${u.accentColor}" style="height:38px; padding:2px;"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div class="form-group"><label>حجم أزرار الدين</label><input type="number" id="szAct" class="form-control" value="${z.act}"></div>
+            <div class="form-group"><label>حجم المبلغ/الملاحظة</label><input type="number" id="szForm" class="form-control" value="${z.form}"></div>
+            <div class="form-group"><label>حجم تفاصيل الحركة</label><input type="number" id="szHist" class="form-control" value="${z.hist}"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="form-group"><label>صيغة الأسماء</label><select id="stNames" class="form-control">${Object.keys(PRESET_LABELS).map(k => `<option value="${k}" ${st.names === k ? 'selected' : ''}>${PRESET_LABELS[k]}</option>`).join('')}</select></div>
+            <div class="form-group"><label>صيغة البطاقات</label><select id="stCards" class="form-control">${Object.keys(PRESET_LABELS).map(k => `<option value="${k}" ${st.cards === k ? 'selected' : ''}>${PRESET_LABELS[k]}</option>`).join('')}</select></div>
+          </div>
+          <button type="button" class="btn btn-green" style="width:100%;" onclick="saveVisualAndStyleSettings()">💾 حفظ المظهر والأحجام والصيغ</button>
+        </div>
+
+        <div class="card" style="cursor:default;">
+          <h3 style="font-size:15px; margin-bottom:10px;">🔤 الخط والحساب والإعدادات العامة</h3>
+          <div class="form-group"><label>اسم المحل</label><input type="text" id="sNameInput" class="form-control" value="${escHtml(state.storeName)}"></div>
+          <div class="form-group"><label>إيميل حساب درايف</label><input type="email" id="emailInput" class="form-control" value="${escHtml(state.userEmail || '')}" placeholder="example@gmail.com"></div>
+          <div class="form-group">
+            <label>نوع الخط</label>
+            <select id="fontFamilySelect" class="form-control">
+              <option value="system-ui, -apple-system, sans-serif" ${curFont.includes('system-ui') ? 'selected' : ''}>الخط الافتراضي للنظام</option>
+              <option value="'Cairo', sans-serif" ${curFont.includes('Cairo') ? 'selected' : ''}>القاهرة (Cairo)</option>
+              <option value="'Tajawal', sans-serif" ${curFont.includes('Tajawal') ? 'selected' : ''}>تجوال (Tajawal)</option>
+              <option value="'Almarai', sans-serif" ${curFont.includes('Almarai') ? 'selected' : ''}>المرعي (Almarai)</option>
+              <option value="'Amiri', serif" ${curFont.includes('Amiri') ? 'selected' : ''}>أميري (Amiri)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>حجم الخط العام</label><input type="number" id="fontSizeNum" min="12" max="20" value="${curSize}" class="form-control"></div>
+
+          <div class="auto-box">
+            <div class="switch-row"><label for="liveSyncEnabledInput" style="margin:0;">⚡ مزامنة تلقائية فورية</label><input type="checkbox" id="liveSyncEnabledInput" ${state.liveSync.enabled ? 'checked' : ''}></div>
+            <input type="url" id="liveSyncUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/.../exec" value="${escHtml(state.liveSync.syncUrl || '')}" style="margin-bottom:8px;">
+            <div class="switch-row"><label for="autoBackupEnabled" style="margin:0;">⏰ نسخ درايف تلقائي يومي</label><input type="checkbox" id="autoBackupEnabled" ${state.driveAutoBackup.enabled ? 'checked' : ''}></div>
+            <input type="time" id="autoBackupTime" class="form-control" value="${escHtml(state.driveAutoBackup.time || '07:40')}" style="margin-bottom:8px;">
+            <div class="switch-row"><label for="autoRestoreEnabled" style="margin:0;">🔄 استعادة تلقائية عند الفتح</label><input type="checkbox" id="autoRestoreEnabled" ${state.driveAutoRestore.enabled ? 'checked' : ''}></div>
+          </div>
+
+          <div class="form-group" style="margin-top:10px;">
+            <label>النسخ والاستعادة بالنص أو الباركود</label>
+            <textarea id="textBackupArea" class="form-control" rows="2" placeholder="نص النسخة الاحتياطية..."></textarea>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <button type="button" class="btn btn-blue" style="flex:1; font-size:12px;" onclick="exportTextBackup()">📝 حفظ بالنص</button>
+              <button type="button" class="btn btn-green" style="flex:1; font-size:12px;" onclick="importTextBackup()">📥 استعادة بالنص</button>
+              <button type="button" class="btn btn-gray" style="font-size:12px;" onclick="generateQRCode()">📷 باركود</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-blue" style="width:100%; margin-top:10px;" onclick="saveSettings()">💾 حفظ الإعدادات العامة</button>
+        </div>
+      `;
+    }
+  }
+
+  function saveVisualAndStyleSettings() {
+    const prevSt = Object.assign({}, STYLE_DEFAULTS, (state.ui && state.ui.styles) || {});
+    state.ui = {
+      dtColor: document.getElementById('uiDt').value,
+      bgColor: document.getElementById('uiBg').value,
+      mainColor: document.getElementById('uiMain').value,
+      accentColor: document.getElementById('uiAccent').value,
+      altColors: true,
+      sizes: {
+        act: Math.max(8, Math.min(22, parseInt(document.getElementById('szAct').value, 10) || 11)),
+        form: Math.max(10, Math.min(26, parseInt(document.getElementById('szForm').value, 10) || 14)),
+        hist: Math.max(10, Math.min(26, parseInt(document.getElementById('szHist').value, 10) || 14))
+      },
+      styles: {
+        ...prevSt,
+        names: document.getElementById('stNames').value,
+        cards: document.getElementById('stCards').value
+      }
+    };
+    save();
+    render();
+    alert('تم حفظ المظهر والأحجام وصيغ العرض.');
+  }
+
+  function saveSettings() {
+    const nameEl = document.getElementById('sNameInput');
+    if (nameEl) state.storeName = nameEl.value.trim() || state.storeName;
+    const famSel = document.getElementById('fontFamilySelect');
+    const szNum = document.getElementById('fontSizeNum');
+    if (famSel && szNum) {
+      state.typography = { fontFamily: famSel.value, fontSize: Math.min(20, Math.max(12, parseInt(szNum.value, 10) || 14)) };
+    }
+    const emailEl = document.getElementById('emailInput');
+    if (emailEl) state.userEmail = emailEl.value.trim() || DEFAULT_DRIVE_EMAIL;
+    const syncChk = document.getElementById('liveSyncEnabledInput');
+    const syncUrl = document.getElementById('liveSyncUrlInput');
+    const abChk = document.getElementById('autoBackupEnabled');
+    const abTime = document.getElementById('autoBackupTime');
+    const arChk = document.getElementById('autoRestoreEnabled');
+    if (syncChk) state.liveSync.enabled = !!syncChk.checked;
+    if (syncUrl) state.liveSync.syncUrl = syncUrl.value.trim();
+    if (abChk) state.driveAutoBackup.enabled = !!abChk.checked;
+    if (abTime && abTime.value) state.driveAutoBackup.time = abTime.value;
+    if (arChk) state.driveAutoRestore.enabled = !!arChk.checked;
+    save();
+    render();
+    alert('تم حفظ الإعدادات بنجاح!');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('sbClear').onclick = function () {
+      document.getElementById('searchBox').value = '';
+      render();
+      document.getElementById('searchBox').focus();
+    };
+    setupAppIdentity();
+    initBackButtonTrap();
+    if (state.driveAutoRestore && state.driveAutoRestore.enabled) runAutoRestoreNow(true);
+    applyTheme();
+    render();
+    if (state.liveSync && state.liveSync.enabled && state.liveSync.syncUrl) {
+      pullFromRemoteSync(true).then(ok => { if (ok) render(); });
+    }
+    setInterval(() => {
+      const currentDay = getTodayLocalDateStr();
+      if (currentDay !== lastTrackedCalendarDay) {
+        lastTrackedCalendarDay = currentDay;
+        if (currentTab === 'rents' && !document.querySelector('.modal.open')) render();
+      }
+      checkScheduledAutoDriveBackup();
+    }, 20000);
+  });
+</script>
+</body>
+</html>
