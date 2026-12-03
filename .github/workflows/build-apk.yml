@@ -16,6 +16,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.7"
+
       - name: Prepare WebView project
         run: |
           set -e
@@ -46,7 +50,7 @@ jobs:
               mavenCentral()
             }
             dependencies {
-              classpath "com.android.tools.build:gradle:8.2.2"
+              classpath "com.android.tools.build:gradle:8.5.2"
             }
           }
           allprojects {
@@ -70,6 +74,7 @@ jobs:
           android {
             namespace "com.sunbula.app"
             compileSdk 34
+            buildToolsVersion "34.0.0"
             defaultConfig {
               applicationId "com.sunbula.app"
               minSdk 23
@@ -168,13 +173,11 @@ jobs:
           }
           EOF
 
-      - uses: gradle/gradle-build-action@v3
-
       - name: Build APK
         run: |
           set -e
           cd webview-apk
-          gradle assembleDebug
+          gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
