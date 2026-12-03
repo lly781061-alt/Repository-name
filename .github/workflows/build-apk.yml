@@ -328,7 +328,23 @@ jobs:
               s.setAllowFileAccess(true);
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
-              webView.setWebViewClient(new WebViewClient());
+              webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                  super.onPageFinished(view, url);
+                  String js = "(function(){" +
+                    "var st=document.getElementById('sunbula-hide-debt-cb');" +
+                    "if(!st){" +
+                      "st=document.createElement('style');" +
+                      "st.id='sunbula-hide-debt-cb';" +
+                      "st.textContent='[class*=\"debt\"] input[type=\"checkbox\"], .debt-card input[type=\"checkbox\"], .debt-item input[type=\"checkbox\"], .debt-row input[type=\"checkbox\"]{display:none!important;}';" +
+                      "document.head.appendChild(st);" +
+                    "}" +
+                  "})();";
+                  view.evaluateJavascript(js, null);
+                }
+              });
+
               webView.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
