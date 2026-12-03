@@ -85,10 +85,33 @@ jobs:
           HTML_EOF
           fi
 
+          # توليد أيقونة بطابع كهربائي وإنشائي (صاعقة طاقة + قاعدة هندسية/سنبلة) لكافة مقاسات mipmap
           python3 - <<'PY'
           import os, struct, zlib, math
 
-          def write_sunbula_png(path, size):
+          def point_in_poly(px, py, poly):
+              inside = False
+              n = len(poly)
+              for i in range(n):
+                  x1, y1 = poly[i]
+                  x2, y2 = poly[(i + 1) % n]
+                  if ((y1 > py) != (y2 > py)):
+                      x_int = x1 + (py - y1) * (x2 - x1) / ((y2 - y1) if (y2 - y1) != 0 else 1e-9)
+                      if px < x_int:
+                          inside = not inside
+              return inside
+
+          # مضلع صاعقة كهربائية في إحداثيات [-1, 1]
+          bolt_poly = [
+              (0.10, -0.68),
+              (-0.34, 0.04),
+              (-0.03, 0.04),
+              (-0.16, 0.56),
+              (0.34, -0.14),
+              (0.03, -0.14),
+          ]
+
+          def write_elec_const_png(path, size):
               w = h = size
               raw = bytearray()
 
@@ -98,42 +121,25 @@ jobs:
                   for x in range(w):
                       nx = (x / max(1, w - 1)) * 2.0 - 1.0
 
-                      dist_c = math.sqrt(nx * nx + ny * ny)
-                      shade = max(0.0, min(1.0, 1.0 - 0.25 * dist_c))
-                      r = int(20 + 18 * shade)
-                      g = int(88 + 38 * shade)
-                      b = int(34 + 14 * shade)
+                      # خلفية داكنة هندسية بلون كحلي/أزرق كهربائي عميق
+                      dist = math.sqrt(nx * nx + ny * ny)
+                      factor = max(0.0, min(1.0, 1.0 - 0.22 * dist))
+                      r = int(14 + 12 * factor)
+                      g = int(34 + 28 * factor)
+                      b = int(68 + 44 * factor)
                       a = 255
 
-                      ring_dist = abs(dist_c - 0.78)
-                      if ring_dist < 0.045:
-                          r, g, b = 245, 196, 48
+                      # إطار إنشائي خارجي بلون ذهبي/برتقالي معدني
+                      if abs(nx) > 0.84 or abs(ny) > 0.84:
+                          r, g, b = 245, 158, 11
 
-                      if abs(nx) < 0.045 and -0.58 <= ny <= 0.62:
-                          r, g, b = 255, 213, 79
+                      # قاعدة إنشائية سفلية (شريط أفقي متين)
+                      if abs(nx) <= 0.62 and 0.64 <= ny <= 0.76:
+                          r, g, b = 251, 191, 36
 
-                      for i in range(5):
-                          cy = 0.42 - i * 0.22
-                          dx_r = nx - 0.14
-                          dy_r = (ny - cy) + 0.06
-                          ang_r = math.radians(-28)
-                          rx = dx_r * math.cos(ang_r) - dy_r * math.sin(ang_r)
-                          ry = dx_r * math.sin(ang_r) + dy_r * math.cos(ang_r)
-                          if (rx / 0.13) ** 2 + (ry / 0.065) ** 2 <= 1.0:
-                              r, g, b = 255, 202, 40
-
-                          dx_l = nx + 0.14
-                          dy_l = (ny - cy) + 0.06
-                          ang_l = math.radians(28)
-                          lx = dx_l * math.cos(ang_l) - dy_l * math.sin(ang_l)
-                          ly = dx_l * math.sin(ang_l) + dy_l * math.cos(ang_l)
-                          if (lx / 0.13) ** 2 + (ly / 0.065) ** 2 <= 1.0:
-                              r, g, b = 255, 202, 40
-
-                      dx_t = nx
-                      dy_t = ny + 0.60
-                      if (dx_t / 0.065) ** 2 + (dy_t / 0.11) ** 2 <= 1.0:
-                          r, g, b = 255, 224, 102
+                      # رمز الطاقة الكهربائية في المنتصف
+                      if point_in_poly(nx, ny, bolt_poly):
+                          r, g, b = 253, 224, 71
 
                       raw.extend((r, g, b, a))
 
@@ -156,23 +162,24 @@ jobs:
 
           for folder, px in sizes.items():
               out_dir = os.path.join("webview-apk/app/src/main/res", folder)
-              write_sunbula_png(os.path.join(out_dir, "ic_launcher.png"), px)
-              write_sunbula_png(os.path.join(out_dir, "ic_launcher_round.png"), px)
+              write_elec_const_png(os.path.join(out_dir, "ic_launcher.png"), px)
+              write_elec_const_png(os.path.join(out_dir, "ic_launcher_round.png"), px)
           PY
 
+          # Adaptive Icon بطابع كهربائي وإنشائي
           cat <<'EOF' > webview-apk/app/src/main/res/values/colors.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-            <color name="sunbula_bg">#165B22</color>
-            <color name="sunbula_gold">#FFC107</color>
-            <color name="sunbula_gold_light">#FFE082</color>
+            <color name="sunbula_elec_bg">#0F294A</color>
+            <color name="sunbula_bolt_gold">#FDE047</color>
+            <color name="sunbula_struct_amber">#F59E0B</color>
           </resources>
           EOF
 
           cat <<'EOF' > webview-apk/app/src/main/res/drawable/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="@color/sunbula_bg" />
+            <solid android:color="@color/sunbula_elec_bg" />
           </shape>
           EOF
 
@@ -183,12 +190,14 @@ jobs:
             android:height="108dp"
             android:viewportWidth="108"
             android:viewportHeight="108">
+            <!-- صاعقة كهربائية -->
             <path
-              android:fillColor="@color/sunbula_gold_light"
-              android:pathData="M52,24h4v58h-4z" />
+              android:fillColor="@color/sunbula_bolt_gold"
+              android:pathData="M59,20L36,56h15l-5,32l26,-38h-16z" />
+            <!-- قاعدة / رافدة إنشائية سفلية -->
             <path
-              android:fillColor="@color/sunbula_gold"
-              android:pathData="M54,20c5,4 7,10 5,15c-5,-2 -8,-7 -5,-15zM56,34c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,34c-8,-3 -15,0 -17,6c6,3 13,1 17,-6zM56,46c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,46c-8,-3 -15,0 -17,6c6,3 13,1 17,-6zM56,58c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,58c-8,-3 -15,0 -17,6c6,3 13,1 17,-6zM56,70c8,-3 15,0 17,6c-6,3 -13,1 -17,-6zM52,70c-8,-3 -15,0 -17,6c6,3 13,1 17,-6z" />
+              android:fillColor="@color/sunbula_struct_amber"
+              android:pathData="M24,82h60v6h-60z" />
           </vector>
           EOF
 
@@ -278,6 +287,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
             <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
             <application
               android:label="@string/app_name"
               android:icon="@mipmap/ic_launcher"
@@ -302,8 +312,12 @@ jobs:
           package com.sunbula.app;
 
           import android.annotation.SuppressLint;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
           import android.os.Bundle;
           import android.webkit.JsResult;
+          import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
@@ -312,7 +326,9 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity;
 
           public class MainActivity extends AppCompatActivity {
+            private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
             private WebView webView;
+            private ValueCallback<Uri[]> filePathCallback;
 
             @SuppressLint("SetJavaScriptEnabled")
             @Override
@@ -326,6 +342,7 @@ jobs:
               s.setDomStorageEnabled(true);
               s.setDatabaseEnabled(true);
               s.setAllowFileAccess(true);
+              s.setAllowContentAccess(true);
               s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
               webView.setWebViewClient(new WebViewClient() {
@@ -352,8 +369,64 @@ jobs:
                   result.confirm();
                   return true;
                 }
+
+                @Override
+                public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+                  if (MainActivity.this.filePathCallback != null) {
+                    MainActivity.this.filePathCallback.onReceiveValue(null);
+                  }
+                  MainActivity.this.filePathCallback = filePathCallback;
+
+                  Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("*/*");
+                  String[] mimeTypes = {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "application/vnd.ms-excel",
+                    "application/vnd.ms-excel.sheet.macroEnabled.12",
+                    "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+                    "application/vnd.oasis.opendocument.spreadsheet",
+                    "text/csv",
+                    "text/tab-separated-values",
+                    "text/plain",
+                    "*/*"
+                  };
+                  intent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
+
+                  try {
+                    startActivityForResult(Intent.createChooser(intent, "اختر ملف الديون"), FILE_CHOOSER_REQUEST_CODE);
+                    return true;
+                  } catch (Exception e) {
+                    MainActivity.this.filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "تعذر فتح منتقي الملفات", Toast.LENGTH_SHORT).show();
+                    return false;
+                  }
+                }
               });
+
               webView.loadUrl("file:///android_asset/index.html");
+            }
+
+            @Override
+            protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+              super.onActivityResult(requestCode, resultCode, data);
+              if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+                if (filePathCallback == null) return;
+                Uri[] results = null;
+                if (resultCode == Activity.RESULT_OK && data != null) {
+                  if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                      results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                  } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                  }
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+              }
             }
 
             @Override
