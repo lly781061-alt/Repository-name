@@ -11,42 +11,62 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Unzip and locate project
+      - name: Locate or extract Android project
         run: |
           set -e
-          ZIP=$(ls *.zip | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "ERROR: No .zip file found in repository root"
-            exit 1
+          PROJECT_DIR=""
+
+          ZIP=$(ls *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP" ]; then
+            echo "Found zip in root: $ZIP"
+            rm -rf extracted_src
+            mkdir -p extracted_src
+            unzip -q "$ZIP" -d extracted_src
+            PROJECT_DIR=$(find extracted_src -maxdepth 5 \( -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" \) | head -n 1 | xargs -r dirname)
           fi
-          echo "Using zip: $ZIP"
-          rm -rf extracted_src
-          mkdir -p extracted_src
-          unzip -q "$ZIP" -d extracted_src
-          PROJECT_DIR=$(find extracted_src -maxdepth 4 -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" | head -n 1 | xargs -r dirname)
+
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: Could not locate Android project directory inside $ZIP"
-            find extracted_src -maxdepth 4
+            PROJECT_DIR=$(find . -maxdepth 5 -not -path './extracted_src*' -not -path './.git*' \( -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" \) | head -n 1 | xargs -r dirname)
+          fi
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: Could not locate Android project directory"
+            ls -la
             exit 1
           fi
+
+          echo "Using PROJECT_DIR=$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Copy assets and patch UI
+      - name: Copy web assets (index.html and bridge.js)
         run: |
           set -e
-          if [ ! -f index.html ]; then
-            echo "ERROR: index.html is missing from repository root"
-            exit 1
-          fi
           ASSETS_DIR=$(find "$PROJECT_DIR" -path "*/src/main/assets" | head -n 1)
           if [ -z "$ASSETS_DIR" ]; then
-            APP_DIR=$(find "$PROJECT_DIR" -maxdepth 2 -name "build.gradle" -o -name "build.gradle.kts" | grep -v "^$PROJECT_DIR/" | head -n 1 | xargs -r dirname)
+            APP_DIR=$(find "$PROJECT_DIR" -maxdepth 2 \( -name "build.gradle" -o -name "build.gradle.kts" \) | grep -v "^$PROJECT_DIR/" | head -n 1 | xargs -r dirname)
             [ -z "$APP_DIR" ] && APP_DIR="$PROJECT_DIR/app"
             ASSETS_DIR="$APP_DIR/src/main/assets"
             mkdir -p "$ASSETS_DIR"
           fi
-          cp index.html "$ASSETS_DIR/index.html"
-          echo "Copied index.html to $ASSETS_DIR/index.html"
+
+          if [ -f "index.html" ]; then
+            cp "index.html" "$ASSETS_DIR/index.html"
+          elif [ -f "extracted_src/index.html" ]; then
+            cp "extracted_src/index.html" "$ASSETS_DIR/index.html"
+          elif [ -f "$ASSETS_DIR/index.html" ]; then
+            echo "Keeping existing $ASSETS_DIR/index.html"
+          else
+            echo "ERROR: index.html not found"
+            exit 1
+          fi
+
+          if [ -f "bridge.js" ]; then
+            cp "bridge.js" "$ASSETS_DIR/bridge.js"
+          elif [ -f "extracted_src/bridge.js" ]; then
+            cp "extracted_src/bridge.js" "$ASSETS_DIR/bridge.js"
+          fi
+
+          ls -la "$ASSETS_DIR"
 
       - name: Configure MainActivity and AppBridge
         run: |
