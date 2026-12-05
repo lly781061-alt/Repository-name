@@ -85,7 +85,6 @@ jobs:
           HTML_EOF
           fi
 
-          # توليد أيقونة بطابع كهربائي وإنشائي (صاعقة طاقة + قاعدة هندسية/سنبلة) لكافة مقاسات mipmap
           python3 - <<'PY'
           import os, struct, zlib, math
 
@@ -101,7 +100,6 @@ jobs:
                           inside = not inside
               return inside
 
-          # مضلع صاعقة كهربائية في إحداثيات [-1, 1]
           bolt_poly = [
               (0.10, -0.68),
               (-0.34, 0.04),
@@ -121,7 +119,6 @@ jobs:
                   for x in range(w):
                       nx = (x / max(1, w - 1)) * 2.0 - 1.0
 
-                      # خلفية داكنة هندسية بلون كحلي/أزرق كهربائي عميق
                       dist = math.sqrt(nx * nx + ny * ny)
                       factor = max(0.0, min(1.0, 1.0 - 0.22 * dist))
                       r = int(14 + 12 * factor)
@@ -129,15 +126,12 @@ jobs:
                       b = int(68 + 44 * factor)
                       a = 255
 
-                      # إطار إنشائي خارجي بلون ذهبي/برتقالي معدني
                       if abs(nx) > 0.84 or abs(ny) > 0.84:
                           r, g, b = 245, 158, 11
 
-                      # قاعدة إنشائية سفلية (شريط أفقي متين)
                       if abs(nx) <= 0.62 and 0.64 <= ny <= 0.76:
                           r, g, b = 251, 191, 36
 
-                      # رمز الطاقة الكهربائية في المنتصف
                       if point_in_poly(nx, ny, bolt_poly):
                           r, g, b = 253, 224, 71
 
@@ -166,7 +160,6 @@ jobs:
               write_elec_const_png(os.path.join(out_dir, "ic_launcher_round.png"), px)
           PY
 
-          # Adaptive Icon بطابع كهربائي وإنشائي
           cat <<'EOF' > webview-apk/app/src/main/res/values/colors.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -190,11 +183,9 @@ jobs:
             android:height="108dp"
             android:viewportWidth="108"
             android:viewportHeight="108">
-            <!-- صاعقة كهربائية -->
             <path
               android:fillColor="@color/sunbula_bolt_gold"
               android:pathData="M59,20L36,56h15l-5,32l26,-38h-16z" />
-            <!-- قاعدة / رافدة إنشائية سفلية -->
             <path
               android:fillColor="@color/sunbula_struct_amber"
               android:pathData="M24,82h60v6h-60z" />
@@ -350,13 +341,71 @@ jobs:
                 public void onPageFinished(WebView view, String url) {
                   super.onPageFinished(view, url);
                   String js = "(function(){" +
-                    "var st=document.getElementById('sunbula-hide-debt-cb');" +
-                    "if(!st){" +
-                      "st=document.createElement('style');" +
+                    "if(!document.getElementById('sunbula-hide-debt-cb')){" +
+                      "var st=document.createElement('style');" +
                       "st.id='sunbula-hide-debt-cb';" +
                       "st.textContent='[class*=\"debt\"] input[type=\"checkbox\"], .debt-card input[type=\"checkbox\"], .debt-item input[type=\"checkbox\"], .debt-row input[type=\"checkbox\"]{display:none!important;}';" +
                       "document.head.appendChild(st);" +
                     "}" +
+                    "if(window.__sunbulaMidnightRentalPatchInstalled)return;" +
+                    "window.__sunbulaMidnightRentalPatchInstalled=true;" +
+                    "function parseStartDate(txt){" +
+                      "var m=txt.match(/(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})/);" +
+                      "if(!m)return null;" +
+                      "return new Date(parseInt(m[3],10),parseInt(m[2],10)-1,parseInt(m[1],10),0,0,0,0);" +
+                    "}" +
+                    "function calcDays(startDate){" +
+                      "var now=new Date();" +
+                      "var today=new Date(now.getFullYear(),now.getMonth(),now.getDate(),0,0,0,0);" +
+                      "var diff=Math.round((today.getTime()-startDate.getTime())/86400000);" +
+                      "return Math.max(1,diff+1);" +
+                    "}" +
+                    "function fmtNum(n){return n.toString().replace(/\\B(?=(\\d{3})+(?!\\d))/g,',');}" +
+                    "function parseMoney(str){" +
+                      "var clean=String(str||'').replace(/[٬,]/g,'').replace(/[٠-٩]/g,function(d){return '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)];});" +
+                      "var num=parseFloat(clean.replace(/[^0-9.]/g,''));" +
+                      "return isNaN(num)?0:num;" +
+                    "}" +
+                    "function syncRentals(){" +
+                      "var cards=document.querySelectorAll('div,article,section,li');" +
+                      "cards.forEach(function(el){" +
+                        "if(el.children.length>12)return;" +
+                        "var t=el.innerText||'';" +
+                        "if(t.indexOf('أخذ الإيجار')===-1||t.indexOf('مجموع اليوم')===-1)return;" +
+                        "var startDate=parseStartDate(t);" +
+                        "if(!startDate)return;" +
+                        "var days=calcDays(startDate);" +
+                        "var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null,false);" +
+                        "var n,cardTotal=0;" +
+                        "while((n=walker.nextNode())){" +
+                          "var val=n.nodeValue;" +
+                          "if(val&&/\\(\\d+\\s*يوم\\)/.test(val)){" +
+                            "n.nodeValue=val.replace(/\\(\\d+\\s*يوم\\)/g,'('+days+' يوم)');" +
+                          "}" +
+                          "if(val&&/مجموع اليوم:\\s*[\\d,٬٠-٩]+\\s*[×x]\\s*\\d+\\s*يوم/.test(val)){" +
+                            "var parts=val.match(/مجموع اليوم:\\s*([\\d,٬٠-٩]+)\\s*[×x]\\s*\\d+\\s*يوم/);" +
+                            "if(parts){" +
+                              "var daily=parseMoney(parts[1]);" +
+                              "var itemTotal=daily*days;" +
+                              "cardTotal+=itemTotal;" +
+                              "n.nodeValue=val.replace(/مجموع اليوم:\\s*[\\d,٬٠-٩]+\\s*[×x]\\s*\\d+\\s*يوم/,'مجموع اليوم: '+fmtNum(daily)+' × '+days+' يوم');" +
+                            "}" +
+                          "}" +
+                        "}" +
+                        "if(cardTotal>0){" +
+                          "var spans=el.querySelectorAll('span,div,strong,b,p');" +
+                          "spans.forEach(function(sp){" +
+                            "if(sp.children.length===0&&/^[\\d,٬٠-٩]+\\s*د\\.ع$/.test((sp.innerText||'').trim())){" +
+                              "if(sp.innerText.indexOf('مجموع اليوم')===-1){" +
+                                "sp.innerText=fmtNum(cardTotal)+' د.ع';" +
+                              "}" +
+                            "}" +
+                          "});" +
+                        "}" +
+                      "});" +
+                    "}" +
+                    "syncRentals();" +
+                    "setInterval(syncRentals,30000);" +
                   "})();";
                   view.evaluateJavascript(js, null);
                 }
