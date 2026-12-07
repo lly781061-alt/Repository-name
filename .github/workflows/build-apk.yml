@@ -85,174 +85,102 @@ jobs:
           HTML_EOF
           fi
 
-          # حقن آمن في نهاية index.html دون لمس أي نص برمجي داخل ملف HTML
-          python3 - <<'PY'
+          cat <<'PATCH_EOF' > /tmp/sunbula_patch.py
           import re
 
           html_path = "webview-apk/app/src/main/assets/index.html"
           with open(html_path, "r", encoding="utf-8", errors="ignore") as f:
               html = f.read()
 
-          patch_script = """
-          <style id="sunbula-workflow-fixes-css">
-            .sunbula-hidden-cb {
-              display: none !important;
-              visibility: hidden !important;
-              width: 0 !important;
-              height: 0 !important;
-              pointer-events: none !important;
-            }
-          </style>
-          <script id="sunbula-workflow-fixes-js">
-          (function() {
-            if (window.__sunbulaAllFixesApplied) return;
-            window.__sunbulaAllFixesApplied = true;
-
-            function toEngDigits(str) {
-              return String(str || "").replace(/[٠-٩]/g, function(d) {
-                return "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)];
-              });
-            }
-
-            function parseMoney(str) {
-              var clean = toEngDigits(str).replace(/[٬,]/g, "");
-              var m = clean.match(/-?\\d+(?:\\.\\d+)?/);
-              return m ? parseFloat(m[0]) : 0;
-            }
-
-            function fmtMoney(num) {
-              if (!isFinite(num)) return "0";
-              var rounded = Math.round(num * 100) / 100;
-              var parts = rounded.toString().split(".");
-              parts[0] = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");
-              return parts.join(".");
-            }
-
-            function parseStartMidnight(text) {
-              var clean = toEngDigits(text);
-              var m = clean.match(/(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})/);
-              if (!m) return null;
-              var d = parseInt(m[1], 10);
-              var mo = parseInt(m[2], 10) - 1;
-              var y = parseInt(m[3], 10);
-              return new Date(y, mo, d, 0, 0, 0, 0);
-            }
-
-            function calcDaysMidnight(startMidnight) {
-              var now = new Date();
-              var todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-              var diffDays = Math.round((todayMidnight.getTime() - startMidnight.getTime()) / 86400000);
-              return Math.max(1, diffDays + 1);
-            }
-
-            // 1) حساب أيام ومجاميع الإيجار عند الساعة 12:00 منتصف الليل
-            function fixRentalsMidnight() {
-              var blocks = document.querySelectorAll("div, article, section, li");
-              blocks.forEach(function(card) {
-                if (card.children.length > 15) return;
-                var txt = card.innerText || "";
-                if (txt.indexOf("أخذ الإيجار") === -1 || txt.indexOf("مجموع اليوم") === -1) return;
-                if ((txt.match(/أخذ الإيجار/g) || []).length > 1) return;
-
-                var startMidnight = parseStartMidnight(txt);
-                if (!startMidnight) return;
-                var correctDays = calcDaysMidnight(startMidnight);
-
-                var walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null, false);
-                var node;
-                var itemTotals = [];
-
-                while ((node = walker.nextNode())) {
-                  var val = node.nodeValue;
-                  if (!val) continue;
-
-                  if (/\\([٠-٩0-9]+\\s*يوم\\)/.test(val)) {
-                    var nextVal1 = val.replace(/\\([٠-٩0-9]+\\s*يوم\\)/g, "(" + correctDays + " يوم)");
-                    if (nextVal1 !== val) node.nodeValue = nextVal1;
-                  }
-
-                  if (/مجموع اليوم:\\s*[\\d,٬٠-٩.]+\\s*[×x]\\s*[٠-٩0-9]+\\s*يوم/.test(val)) {
-                    var pm = val.match(/مجموع اليوم:\\s*([\\d,٬٠-٩.]+)\\s*[×x]\\s*[٠-٩0-9]+\\s*يوم/);
-                    if (pm) {
-                      var dailyRate = parseMoney(pm[1]);
-                      var itemTotal = dailyRate * correctDays;
-                      itemTotals.push(itemTotal);
-                      var nextVal2 = val.replace(
-                        /مجموع اليوم:\\s*[\\d,٬٠-٩.]+\\s*[×x]\\s*[٠-٩0-9]+\\s*يوم/,
-                        "مجموع اليوم: " + fmtMoney(dailyRate) + " × " + correctDays + " يوم"
-                      );
-                      if (nextVal2 !== val) node.nodeValue = nextVal2;
-                    }
-                  }
-                }
-
-                if (itemTotals.length > 0) {
-                  var grandTotal = itemTotals.reduce(function(a, b) { return a + b; }, 0);
-                  var moneyEls = [];
-                  card.querySelectorAll("span, div, p, strong, b").forEach(function(el) {
-                    if (el.children.length > 0) return;
-                    var t = (el.innerText || "").trim();
-                    if (/^[\\d,٬٠-٩.]+\\s*د\\.ع$/.test(t) && t.indexOf("مجموع اليوم") === -1) {
-                      moneyEls.push(el);
-                    }
-                  });
-
-                  if (moneyEls.length === itemTotals.length + 1) {
-                    for (var i = 0; i < itemTotals.length; i++) {
-                      var strItem = fmtMoney(itemTotals[i]) + " د.ع";
-                      if (moneyEls[i].innerText.trim() !== strItem) moneyEls[i].innerText = strItem;
-                    }
-                    var strGrand = fmtMoney(grandTotal) + " د.ع";
-                    if (moneyEls[itemTotals.length].innerText.trim() !== strGrand) {
-                      moneyEls[itemTotals.length].innerText = strGrand;
-                    }
-                  } else if (moneyEls.length === 1) {
-                    var strOnly = fmtMoney(grandTotal) + " د.ع";
-                    if (moneyEls[0].innerText.trim() !== strOnly) moneyEls[0].innerText = strOnly;
-                  }
-                }
-              });
-            }
-
-            // 2) إخفاء مربع الاختيار بجانب اسم المدين في قائمة الديون
-            function hideDebtRowCheckboxes() {
-              document.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
-                var parentText = (cb.parentElement && cb.parentElement.innerText) || "";
-                if (parentText.indexOf("اختيار الكل") !== -1) return;
-
-                var card = cb.closest("div, li, tr, article, section");
-                var hops = 0;
-                while (card && hops < 5) {
-                  var ct = card.innerText || "";
-                  if (ct.indexOf("اختيار الكل") !== -1) return;
-                  if (ct.indexOf("د.ع") !== -1 && (ct.indexOf("حذف") !== -1 || ct.indexOf("لا يوجد") !== -1)) {
-                    cb.classList.add("sunbula-hidden-cb");
-                    cb.style.setProperty("display", "none", "important");
-                    break;
-                  }
-                  card = card.parentElement;
-                  hops++;
-                }
-              });
-            }
-
-            // 3) ضبط أعمدة استعادة الديون عند وجود صيغة: تسلسل | مبلغ | ملاحظة | اسم | تاريخ
-            var lastAutoConfiguredText = "";
-            function autoFixDebtImportColumns() {
-              var textareas = document.querySelectorAll("textarea");
-              textareas.forEach(function(ta) {
-                var raw = (ta.value || "").trim();
-                if (!raw || raw === lastAutoConfiguredText) return;
-                if (raw.indexOf("|") === -1) return;
-
-                var lines = raw.split(/\\r?\\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-                if (lines.length === 0) return;
-
-                var sampleCols = lines[0].split("|").map(function(c) { return c.trim(); });
-                if (sampleCols.length >= 4) {
-                  var col0IsNum = /^\\d+$/.test(toEngDigits(sampleCols[0]));
-                  var col1IsMoney = /^-?\\d+(?:[.,]\\d+)?$/.test(toEngDigits(sampleCols[1]).replace(/,/g, ""));
-                  var col3HasLetters = /[\\u0600-\\u06FFa-zA-Z]/.test(sampleCols[3]);
-
-                  if (col0IsNum && col1IsMoney && col3HasLetters) {
-                    var modal = ta.closest("
+          patch_block = (
+              '<style id="sunbula-workflow-fixes-css">'
+              '.sunbula-hidden-cb{display:none!important;visibility:hidden!important;width:0!important;height:0!important;pointer-events:none!important;}'
+              '</style>'
+              '<script id="sunbula-workflow-fixes-js">'
+              '(function(){'
+              'if(window.__sunbulaAllFixesApplied)return;'
+              'window.__sunbulaAllFixesApplied=true;'
+              'function toEng(s){return String(s||"").replace(/[٠-٩]/g,function(d){return "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)];});}'
+              'function parseNum(s){var c=toEng(s).replace(/[٬,]/g,"");var m=c.match(/-?\\d+(?:\\.\\d+)?/);return m?parseFloat(m[0]):0;}'
+              'function fmtNum(n){if(!isFinite(n))return "0";var r=Math.round(n*100)/100;var p=r.toString().split(".");p[0]=p[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g,",");return p.join(".");}'
+              'function parseStartMidnight(txt){var c=toEng(txt);var m=c.match(/(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})/);if(!m)return null;return new Date(parseInt(m[3],10),parseInt(m[2],10)-1,parseInt(m[1],10),0,0,0,0);}'
+              'function calcDaysMidnight(st){var now=new Date();var td=new Date(now.getFullYear(),now.getMonth(),now.getDate(),0,0,0,0);return Math.max(1,Math.round((td.getTime()-st.getTime())/86400000)+1);}'
+              'function fixRentals(){'
+              'document.querySelectorAll("div,article,section,li").forEach(function(card){'
+              'if(card.children.length>15)return;'
+              'var t=card.innerText||"";'
+              'if(t.indexOf("أخذ الإيجار")===-1||t.indexOf("مجموع اليوم")===-1)return;'
+              'if((t.match(/أخذ الإيجار/g)||[]).length>1)return;'
+              'var st=parseStartMidnight(t);if(!st)return;'
+              'var days=calcDaysMidnight(st);'
+              'var w=document.createTreeWalker(card,NodeFilter.SHOW_TEXT,null,false);'
+              'var n,totals=[];'
+              'while((n=w.nextNode())){'
+              'var v=n.nodeValue;if(!v)continue;'
+              'if(/\\([٠-٩0-9]+\\s*يوم\\)/.test(v)){var nv1=v.replace(/\\([٠-٩0-9]+\\s*يوم\\)/g,"("+days+" يوم)");if(nv1!==v)n.nodeValue=nv1;}'
+              'if(/مجموع اليوم:\\s*[\\d,٬٠-٩.]+\\s*[×x]\\s*[٠-٩0-9]+\\s*يوم/.test(v)){'
+              'var pm=v.match(/مجموع اليوم:\\s*([\\d,٬٠-٩.]+)\\s*[×x]\\s*[٠-٩0-9]+\\s*يوم/);'
+              'if(pm){var dRate=parseNum(pm[1]);var iTot=dRate*days;totals.push(iTot);'
+              'var nv2=v.replace(/مجموع اليوم:\\s*[\\d,٬٠-٩.]+\\s*[×x]\\s*[٠-٩0-9]+\\s*يوم/,"مجموع اليوم: "+fmtNum(dRate)+" × "+days+" يوم");'
+              'if(nv2!==v)n.nodeValue=nv2;}}'
+              '}'
+              'if(totals.length>0){'
+              'var gTot=totals.reduce(function(a,b){return a+b;},0);'
+              'var mEls=[];'
+              'card.querySelectorAll("span,div,p,strong,b").forEach(function(el){'
+              'if(el.children.length>0)return;'
+              'var mt=(el.innerText||"").trim();'
+              'if(/^[\\d,٬٠-٩.]+\\s*د\\.ع$/.test(mt)&&mt.indexOf("مجموع اليوم")===-1)mEls.push(el);'
+              '});'
+              'if(mEls.length===totals.length+1){'
+              'for(var i=0;i<totals.length;i++){var s1=fmtNum(totals[i])+" د.ع";if(mEls[i].innerText.trim()!==s1)mEls[i].innerText=s1;}'
+              'var s2=fmtNum(gTot)+" د.ع";if(mEls[totals.length].innerText.trim()!==s2)mEls[totals.length].innerText=s2;'
+              '}else if(mEls.length===1){'
+              'var s3=fmtNum(gTot)+" د.ع";if(mEls[0].innerText.trim()!==s3)mEls[0].innerText=s3;'
+              '}}'
+              '});'
+              '}'
+              'function hideDebtCb(){'
+              'document.querySelectorAll(\'input[type="checkbox"]\').forEach(function(cb){'
+              'var pt=(cb.parentElement&&cb.parentElement.innerText)||"";'
+              'if(pt.indexOf("اختيار الكل")!==-1)return;'
+              'var card=cb.closest("div,li,tr,article,section");var h=0;'
+              'while(card&&h<5){'
+              'var ct=card.innerText||"";'
+              'if(ct.indexOf("اختيار الكل")!==-1)return;'
+              'if(ct.indexOf("د.ع")!==-1&&(ct.indexOf("حذف")!==-1||ct.indexOf("لا يوجد")!==-1)){'
+              'cb.classList.add("sunbula-hidden-cb");cb.style.setProperty("display","none","important");break;}'
+              'card=card.parentElement;h++;}'
+              '});'
+              '}'
+              'var lastRaw="";'
+              'function fixImportCols(){'
+              'document.querySelectorAll("textarea").forEach(function(ta){'
+              'var raw=(ta.value||"").trim();'
+              'if(!raw||raw===lastRaw||raw.indexOf("|")===-1)return;'
+              'var lines=raw.split(/\\r?\\n/).map(function(l){return l.trim();}).filter(Boolean);'
+              'if(!lines.length)return;'
+              'var cols=lines[0].split("|").map(function(c){return c.trim();});'
+              'if(cols.length>=4){'
+              'var c0Num=/^\\d+$/.test(toEng(cols[0]));' 'var c1Mon=/^-?\\d+(?:[.,]\\d+)?$/.test(toEng(cols[1]).replace(/,/g,""));'
+              'var c3Txt=/[\\u0600-\\u06FFa-zA-Z]/.test(cols[3]);'
+              'if(c0Num&&c1Mon&&c3Txt){'
+              'var modal=ta.closest("div");'
+              'while(modal&&(modal.innerText||"").indexOf("عمود الاسم")===-1)modal=modal.parentElement;'
+              'if(!modal)return;'
+              'var map={"عمود الاسم":4,"عمود المبلغ":2,"عمود الملاحظة":3,"عمود التاريخ":cols.length>=5?5:0};'
+              'var chg=false;'
+              'modal.querySelectorAll("select").forEach(function(sel){'
+              'var box=sel.parentElement,lbl="";'
+              'for(var k=0;k<3&&box;k++){lbl=box.innerText||"";if(lbl.indexOf("عمود الاسم")!==-1||lbl.indexOf("عمود المبلغ")!==-1||lbl.indexOf("عمود الملاحظة")!==-1||lbl.indexOf("عمود التاريخ")!==-1)break;box=box.parentElement;}'
+              'Object.keys(map).forEach(function(key){'
+              'if(lbl.indexOf(key)!==-1){var wCol=map[key];if(wCol>0&&sel.options.length>wCol){'
+              'for(var oi=0;oi<sel.options.length;oi++){var ov=toEng(sel.options[oi].value);var ot=toEng(sel.options[oi].text);'
+              'if(ov===String(wCol)||ov===String(wCol-1)||ot.indexOf(String(wCol))!==-1){'
+              'if(sel.selectedIndex!==oi){sel.selectedIndex=oi;sel.dispatchEvent(new Event("change",{bubbles:true}));chg=true;}break;}}}});'
+              '});'
+              'lastRaw=raw;'
+              'if(chg){ta.dispatchEvent(new Event("input",{bubbles:true}));ta.dispatchEvent(new Event("change",{bubbles:true}));}'
+              '}}}'
+              '});'
+              '}
