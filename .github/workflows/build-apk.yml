@@ -19,9 +19,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/gradle-build-action@v3
-        with:
-          gradle-version: "8.7"
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare WebView project
         run: |
@@ -183,4 +181,96 @@ jobs:
               'if(chg){ta.dispatchEvent(new Event("input",{bubbles:true}));ta.dispatchEvent(new Event("change",{bubbles:true}));}'
               '}}}'
               '});'
-              '}
+              '}'
+              'function runAll(){try{fixRentals();}catch(e){}try{hideDebtCb();}catch(e){}try{fixImportCols();}catch(e){}}'
+              'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",runAll);}else{runAll();}'
+              'new MutationObserver(runAll).observe(document.documentElement,{childList:true,subtree:true});'
+              'setInterval(runAll,15000);'
+              '})();'
+              '</script>'
+          )
+
+          matches = list(re.finditer(r"</body\s*>", html, flags=re.IGNORECASE))
+          if matches:
+              last = matches[-1]
+              html = html[:last.start()] + patch_block + "\n" + html[last.start():]
+          else:
+              html = html + "\n" + patch_block
+
+          with open(html_path, "w", encoding="utf-8") as f:
+              f.write(html)
+          PATCH_EOF
+          python3 /tmp/sunbula_patch.py
+          rm -f /tmp/sunbula_patch.py
+
+          python3 - <<'PY'
+          import os, struct, zlib, math
+
+          def point_in_poly(px, py, poly):
+              inside = False
+              n = len(poly)
+              for i in range(n):
+                  x1, y1 = poly[i]
+                  x2, y2 = poly[(i + 1) % n]
+                  if ((y1 > py) != (y2 > py)):
+                      x_int = x1 + (py - y1) * (x2 - x1) / ((y2 - y1) if (y2 - y1) != 0 else 1e-9)
+                      if px < x_int:
+                          inside = not inside
+              return inside
+
+          bolt_poly = [
+              (0.10, -0.68),
+              (-0.34, 0.04),
+              (-0.03, 0.04),
+              (-0.16, 0.56),
+              (0.34, -0.14),
+              (0.03, -0.14),
+          ]
+
+          def write_elec_const_png(path, size):
+              w = h = size
+              raw = bytearray()
+
+              for y in range(h):
+                  raw.append(0)
+                  ny = (y / max(1, h - 1)) * 2.0 - 1.0
+                  for x in range(w):
+                      nx = (x / max(1, w - 1)) * 2.0 - 1.0
+
+                      dist = math.sqrt(nx * nx + ny * ny)
+                      factor = max(0.0, min(1.0, 1.0 - 0.22 * dist))
+                      r = int(14 + 12 * factor)
+                      g = int(34 + 28 * factor)
+                      b = int(68 + 44 * factor)
+                      a = 255
+
+                      if abs(nx) > 0.84 or abs(ny) > 0.84:
+                          r, g, b = 245, 158, 11
+
+                      if abs(nx) <= 0.62 and 0.64 <= ny <= 0.76:
+                          r, g, b = 251, 191, 36
+
+                      if point_in_poly(nx, ny, bolt_poly):
+                          r, g, b = 253, 224, 71
+
+                      raw.extend((r, g, b, a))
+
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+
+              ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+              idat = zlib.compress(bytes(raw), level=9)
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+              with open(path, "wb") as f:
+                  f.write(png)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          for folder, px in sizes.items():
+              out_
