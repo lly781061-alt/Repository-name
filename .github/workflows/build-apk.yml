@@ -16,19 +16,23 @@ jobs:
         run: |
           mkdir -p android_project
           unzip -o SunbulaWeb_FINAL.zip -d android_project
-          if [ -f "android_project/SunbulaWeb_FINAL/settings.gradle.kts" ]; then
-            mv android_project/SunbulaWeb_FINAL/* android_project/
+          if [ -d "android_project/SunbulaWeb_FINAL" ]; then
+            cp -rn android_project/SunbulaWeb_FINAL/* android_project/
           fi
 
       - name: Sync index.html to assets
         run: |
+          mkdir -p android_project/app/src/main/assets
           if [ -f "index.html" ]; then
-            cp -f index.html android_project/index.html
-            mkdir -p android_project/app/src/main/assets
-            cp -f index.html android_project/app/src/main/assets/index.html
-          fi
-          if [ -f "android_project/tools/fix_index.py" ]; then
-            python3 android_project/tools/fix_index.py
+            cp -f "index.html" "android_project/index.html"
+            cp -f "index.html" "android_project/app/src/main/assets/index.html"
+          elif [ -f "android_project/index.html" ]; then
+            cp -f "android_project/index.html" "android_project/app/src/main/assets/index.html"
+          elif [ -f "android_project/app/src/main/assets/index.html" ]; then
+            cp -f "android_project/app/src/main/assets/index.html" "android_project/index.html"
+          else
+            echo "Error: index.html not found!"
+            exit 1
           fi
 
       - name: Set up JDK 17
