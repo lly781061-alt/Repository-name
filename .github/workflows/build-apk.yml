@@ -13,42 +13,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack Sunbula zip and inject root index.html
+      - name: Prepare APK build
         shell: bash
         run: |
           set -e
-          if [ ! -f "index.html" ]; then
-            echo "ERROR: index.html is missing from repository root."
-            exit 1
-          fi
+          mkdir -p web_staging app/src/main/assets
 
           shopt -s nullglob
           zips=(*.zip)
-          if [ ${#zips[@]} -eq 0 ]; then
-            echo "ERROR: No .zip file found in repository root."
-            exit 1
+          if [ ${#zips[@]} -gt 0 ]; then
+            echo "Extracting zip: ${zips[0]}"
+            unzip -q -o "${zips[0]}" -d web_staging
+            FOUND_GRADLE="$(find web_staging -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)"
+            if [ -n "$FOUND_GRADLE" ]; then
+              PROJ_DIR="$(dirname "$FOUND_GRADLE")"
+              echo "Copying Android project from: $PROJ_DIR"
+              cp -rn "$PROJ_DIR"/* . 2>/dev/null || cp -r "$PROJ_DIR"/* .
+            fi
           fi
 
-          rm -rf web_staging
-          mkdir -p web_staging
-          echo "Extracting: ${zips[0]}"
-          unzip -q -o "${zips[0]}" -d web_staging
-
-          # العثور على جذر مشروع الأندرويد داخل الأرشيف
-          FOUND_GRADLE="$(find web_staging -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)"
-          if [ -z "$FOUND_GRADLE" ]; then
-            echo "ERROR: Android project (settings.gradle) not found inside ${zips[0]}"
-            exit 1
+          if [ -f "./index.html" ]; then
+            cp -f ./index.html app/src/main/assets/index.html
           fi
-          PROJ_DIR="$(dirname "$FOUND_GRADLE")"
-          echo "Found Android project at: $PROJ_DIR"
-
-          # نقل ملفات مشروع الأندرويد إلى الجذر مع الحفاظ على index.html الخارجي و .github
-          cp -rn "$PROJ_DIR"/* . 2>/dev/null || cp -r "$PROJ_DIR"/* .
-
-          # نسخ index.html الموجود بالخارج إلى مجلد assets داخل التطبيق
-          mkdir -p app/src/main/assets
-          cp -f ./index.html app/src/main/assets/index.html
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
