@@ -403,7 +403,7 @@
       <div class="form-group"><label>رقم الهاتف</label><input type="tel" id="rPhone" class="form-control" placeholder="077..."></div>
       <div style="display:flex; gap:8px;">
         <div class="form-group" style="flex:1;"><label>تاريخ البدء (تاريخ الأخذ)</label><input type="date" id="rStartDate" class="form-control" onchange="onRentStartDateChange()"></div>
-        <div class="form-group" style="width:105px;"><label>عدد الأيام</label><input type="number" id="rDays" class="form-control" value="1" min="1" oninput="renderDraftRentItems()"></div>
+        <div class="form-group" style="width:105px;"><label>عدد الأيام</label><input type="number" id="rDays" class="form-control" value="1" min="1" oninput="onRentDaysInput()"></div>
       </div>
 
       <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:10px; margin-bottom:10px;">
@@ -810,6 +810,7 @@
   let pendingDebtPhoto = '';
   let pendingRentPhoto = '';
   let draftRentItems = [];
+  let draftRentManualDays = null;
   let editingRentLines = [];
   let isSavingInternal = false;
   let isApplyingRemote = false;
@@ -817,7 +818,7 @@
   let selectedOperation = null;
   let currentVoucherShareText = '';
   let isHandlingBackPop = false;
-  let lastTrackedCalendarDay = new Date().toISOString().slice(0, 10);
+  let lastTrackedCalendarDay = getTodayLocalDateStr();
   let activeLogSectionFilter = '';
   let selectedLogIndices = new Set();
 
@@ -846,6 +847,9 @@
   }
 
   function getEffectiveRentDays(rentRecord) {
+    if (rentRecord.status === 'returned') {
+      return Math.max(1, parseInt(rentRecord.days, 10) || calculateDaysFromStartDate(rentRecord.startDate));
+    }
     if (rentRecord.manualDaysOverride && rentRecord.manualDaysValue) {
       return Math.max(1, parseInt(rentRecord.manualDaysValue, 10) || 1);
     }
@@ -854,12 +858,17 @@
 
   function normalizeRentLines(rentRecord) {
     const baseDays = getEffectiveRentDays(rentRecord);
+    const hasExplicitOverride = !!(rentRecord.manualDaysOverride && rentRecord.manualDaysValue && rentRecord.status !== 'returned');
+
     if (Array.isArray(rentRecord.equipmentItems) && rentRecord.equipmentItems.length > 0) {
       return rentRecord.equipmentItems.map(it => {
         const cnt = Math.max(1, parseInt(it.count, 10) || 1);
-        const unitDaily = Number(it.dailyPrice || 0);
-        const itemPrice = Number(it.itemPrice || 0);
-        const lineDays = it.days ? Math.max(1, parseInt(it.days, 10) || baseDays) : baseDays;
+        const unitDaily = Math.max(0, Number(it.dailyPrice || 0));
+        const itemPrice = Math.max(0, Number(it.itemPrice || 0));
+        const lineStart = it.startDate || rentRecord.startDate;
+        const lineDays = hasExplicitOverride
+          ? baseDays
+          : (it.days ? Math.max(1, parseInt(it.days, 10) || baseDays) : calculateDaysFromStartDate(lineStart));
         return {
           name: formatCleanEquipBaseName(it.name) || 'معدة',
           count: cnt,
@@ -872,8 +881,8 @@
 
     const cnt = Math.max(1, parseInt(rentRecord.count, 10) || 1);
     const unitDaily = (typeof rentRecord.unitDailyPrice === 'number' && !isNaN(rentRecord.unitDailyPrice))
-      ? rentRecord.unitDailyPrice
-      : (Number(rentRecord.dailyPrice || 0) / cnt);
+      ? Math.max(0, rentRecord.unitDailyPrice)
+      : Math.max(0, Number(rentRecord.dailyPrice || 0) / cnt);
 
     const parts = String(rentRecord.equipName || 'معدة').split('،').map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) {
@@ -885,7 +894,7 @@
           name: pName,
           count: pCnt,
           dailyPrice: unitDaily,
-          itemPrice: Number(rentRecord.itemPrice || 0),
+          itemPrice: Math.max(0, Number(rentRecord.itemPrice || 0)),
           days: baseDays
         };
       });
@@ -895,7 +904,7 @@
       name: formatCleanEquipBaseName(rentRecord.equipName) || 'معدة',
       count: cnt,
       dailyPrice: unitDaily,
-      itemPrice: Number(rentRecord.itemPrice || 0),
+      itemPrice: Math.max(0, Number(rentRecord.itemPrice || 0)),
       days: baseDays
     }];
   }
@@ -905,12 +914,18 @@
     let dailyTotal = 0;
     let grandTotal = 0;
     const detailedLines = lines.map(ln => {
-      const lineDaily = ln.count * ln.dailyPrice;
-      const lineTotal = lineDaily * ln.days;
+      const safeCount = Math.max(1, parseInt(ln.count, 10) || 1);
+      const safeDaily = Math.max(0, Number(ln.dailyPrice) || 0);
+      const safeDays = Math.max(1, parseInt(ln.days, 10) || 1);
+      const lineDaily = safeCount * safeDaily;
+      const lineTotal = lineDaily * safeDays;
       dailyTotal += lineDaily;
       grandTotal += lineTotal;
       return {
         ...ln,
+        count: safeCount,
+        dailyPrice: safeDaily,
+        days: safeDays,
         lineDaily,
         lineTotal
       };
@@ -920,9 +935,7 @@
 
   function renderRentCardBreakdownHtml(rentRecord, isReturned = false) {
     const { lines, grandTotal } = computeRentBreakdown(rentRecord);
-    const displayGrandTotal = (isReturned && typeof rentRecord.amount === 'number' && rentRecord.amount > 0 && lines.length === 1)
-      ? rentRecord.amount
-      : grandTotal;
+    const displayGrandTotal = grandTotal;
 
     const rowsHtml = lines.map(ln => {
       const eqObj = state.equipments.find(e => e.name === ln.name);
@@ -2291,12 +2304,23 @@
     save(); openEquipManage();
   }
 
+  function getActiveDraftDays() {
+    const startVal = (document.getElementById('rStartDate') && document.getElementById('rStartDate').value) || getTodayLocalDateStr();
+    const autoDays = calculateDaysFromStartDate(startVal);
+    if (draftRentManualDays !== null) {
+      return Math.max(1, parseInt(draftRentManualDays, 10) || autoDays);
+    }
+    return autoDays;
+  }
+
   function openRentModal() {
     pendingRentPhoto = '';
     draftRentItems = [];
+    draftRentManualDays = null;
+    const todayStr = getTodayLocalDateStr();
     document.getElementById('rEquipSelect').innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${eq.name} (معدة: ${Number(eq.itemPrice || 0).toLocaleString()} | إيجار: ${eq.price.toLocaleString()})</option>`).join('');
-    document.getElementById('rStartDate').value = getTodayLocalDateStr();
-    document.getElementById('rDays').value = '1';
+    document.getElementById('rStartDate').value = todayStr;
+    document.getElementById('rDays').value = String(calculateDaysFromStartDate(todayStr));
     document.getElementById('rCustomer').value = '';
     document.getElementById('rPhone').value = '';
     document.getElementById('rCount').value = '1';
@@ -2312,8 +2336,21 @@
   }
 
   function onRentStartDateChange() {
-    const startVal = document.getElementById('rStartDate').value;
-    document.getElementById('rDays').value = calculateDaysFromStartDate(startVal);
+    const startVal = document.getElementById('rStartDate').value || getTodayLocalDateStr();
+    const autoDays = calculateDaysFromStartDate(startVal);
+    draftRentManualDays = null;
+    document.getElementById('rDays').value = String(autoDays);
+    draftRentItems = draftRentItems.map(it => ({ ...it, days: autoDays }));
+    renderDraftRentItems();
+  }
+
+  function onRentDaysInput() {
+    const startVal = (document.getElementById('rStartDate') && document.getElementById('rStartDate').value) || getTodayLocalDateStr();
+    const autoDays = calculateDaysFromStartDate(startVal);
+    const rawVal = parseInt(document.getElementById('rDays').value, 10);
+    const nextDays = Math.max(1, isNaN(rawVal) ? autoDays : rawVal);
+    draftRentManualDays = (nextDays === autoDays) ? null : nextDays;
+    draftRentItems = draftRentItems.map(it => ({ ...it, days: nextDays }));
     renderDraftRentItems();
   }
 
@@ -2331,10 +2368,10 @@
     if (!select || !select.options.length) return;
     const eq = state.equipments.find(x => String(x.id) === String(select.value));
     const name = eq ? eq.name : select.options[select.selectedIndex].text.split(' (')[0];
-    const itemPrice = parseFloat(document.getElementById('rItemPrice').value) || 0;
-    const dailyPrice = parseFloat(document.getElementById('rDailyPrice').value) || 0;
+    const itemPrice = Math.max(0, parseFloat(document.getElementById('rItemPrice').value) || 0);
+    const dailyPrice = Math.max(0, parseFloat(document.getElementById('rDailyPrice').value) || 0);
     const count = Math.max(1, parseInt(document.getElementById('rCount').value) || 1);
-    const days = Math.max(1, parseInt(document.getElementById('rDays').value) || 1);
+    const days = getActiveDraftDays();
 
     draftRentItems.push({
       equipId: select.value,
@@ -2357,24 +2394,24 @@
     const totalsBox = document.getElementById('draftRentTotalsBox');
     if (!box || !totalsBox) return;
 
-    const defaultDays = Math.max(1, parseInt(document.getElementById('rDays') ? document.getElementById('rDays').value : '1', 10) || 1);
+    const activeDays = getActiveDraftDays();
 
-    let itemsToCalc = draftRentItems.map(it => ({ ...it, days: it.days || defaultDays }));
+    let itemsToCalc = draftRentItems.map(it => ({ ...it, days: activeDays }));
     if (!itemsToCalc.length) {
       const select = document.getElementById('rEquipSelect');
       if (select && select.options.length) {
         const eq = state.equipments.find(x => String(x.id) === String(select.value));
         const name = eq ? eq.name : select.options[select.selectedIndex].text.split(' (')[0];
-        const itemPrice = parseFloat(document.getElementById('rItemPrice').value) || 0;
-        const dailyPrice = parseFloat(document.getElementById('rDailyPrice').value) || 0;
+        const itemPrice = Math.max(0, parseFloat(document.getElementById('rItemPrice').value) || 0);
+        const dailyPrice = Math.max(0, parseFloat(document.getElementById('rDailyPrice').value) || 0);
         const count = Math.max(1, parseInt(document.getElementById('rCount').value) || 1);
-        itemsToCalc.push({ name, count, itemPrice, dailyPrice, days: defaultDays });
+        itemsToCalc.push({ name, count, itemPrice, dailyPrice, days: activeDays });
       }
       box.innerHTML = `<div style="font-size:11px; color:#6b7280;">أضف عدة معدات (دارب، سكلة، قفص سكلة، همر، دريل، كسار...) ليُحسب مجموع المعدة في اليوم ثم المجموع الكلي.</div>`;
     } else {
       box.innerHTML = draftRentItems.map((it, idx) => {
-        const lnDays = it.days || defaultDays;
-        const lineDaily = it.dailyPrice * it.count;
+        const lnDays = activeDays;
+        const lineDaily = Math.max(0, it.dailyPrice) * Math.max(1, it.count);
         const lineTotal = lineDaily * lnDays;
         return `
           <div class="draft-equip-row">
@@ -2388,9 +2425,9 @@
       }).join('');
     }
 
-    const sumDailyRent = itemsToCalc.reduce((s, it) => s + (it.dailyPrice * it.count), 0);
-    const sumPeriodRent = itemsToCalc.reduce((s, it) => s + (it.dailyPrice * it.count * (it.days || defaultDays)), 0);
-    totalsBox.innerHTML = `إيجار اليوم: ${sumDailyRent.toLocaleString()} د.ع | المجموع الكلي: ${sumPeriodRent.toLocaleString()} د.ع`;
+    const sumDailyRent = itemsToCalc.reduce((s, it) => s + (Math.max(0, it.dailyPrice) * Math.max(1, it.count)), 0);
+    const sumPeriodRent = itemsToCalc.reduce((s, it) => s + (Math.max(0, it.dailyPrice) * Math.max(1, it.count) * activeDays), 0);
+    totalsBox.innerHTML = `إيجار اليوم (${activeDays} يوم): ${sumDailyRent.toLocaleString()} د.ع | المجموع الكلي: ${sumPeriodRent.toLocaleString()} د.ع`;
   }
 
   function saveRent() {
@@ -2400,16 +2437,24 @@
     const startDateVal = document.getElementById('rStartDate').value || getTodayLocalDateStr();
     const startTimeVal = formatTime12HourFromDate(new Date());
     const autoDays = calculateDaysFromStartDate(startDateVal);
-    const inputDays = Math.max(1, parseInt(document.getElementById('rDays').value, 10) || autoDays);
+    const rawDays = parseInt(document.getElementById('rDays').value, 10);
+    const inputDays = Math.max(1, isNaN(rawDays) ? autoDays : rawDays);
     const isCustomDays = inputDays !== autoDays;
 
-    let itemsList = draftRentItems.map(it => ({ ...it, days: it.days || inputDays }));
+    let itemsList = draftRentItems.map(it => ({
+      ...it,
+      count: Math.max(1, parseInt(it.count, 10) || 1),
+      itemPrice: Math.max(0, parseFloat(it.itemPrice) || 0),
+      dailyPrice: Math.max(0, parseFloat(it.dailyPrice) || 0),
+      days: inputDays
+    }));
+
     if (!itemsList.length) {
       const select = document.getElementById('rEquipSelect');
       const eq = state.equipments.find(x => String(x.id) === String(select.value));
       const name = eq ? eq.name : select.options[select.selectedIndex].text.split(' (')[0];
-      const itemPrice = parseFloat(document.getElementById('rItemPrice').value) || 0;
-      const dailyPrice = parseFloat(document.getElementById('rDailyPrice').value) || 0;
+      const itemPrice = Math.max(0, parseFloat(document.getElementById('rItemPrice').value) || 0);
+      const dailyPrice = Math.max(0, parseFloat(document.getElementById('rDailyPrice').value) || 0);
       const count = Math.max(1, parseInt(document.getElementById('rCount').value) || 1);
       itemsList.push({ equipId: select.value, name, count, itemPrice, dailyPrice, days: inputDays });
     }
@@ -2419,7 +2464,7 @@
     const totalItemPrice = itemsList.reduce((s, it) => s + (it.itemPrice * it.count), 0);
     const totalDailyPrice = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count), 0);
     const unitDaily = itemsList.length === 1 ? itemsList[0].dailyPrice : (totalCount > 0 ? totalDailyPrice / totalCount : totalDailyPrice);
-    const totalCalculatedAmount = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count * (it.days || inputDays)), 0);
+    const totalCalculatedAmount = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count * it.days), 0);
     const note = document.getElementById('rNote').value.trim();
 
     state.rents.unshift({
@@ -2447,6 +2492,7 @@
     });
 
     draftRentItems = [];
+    draftRentManualDays = null;
     pendingRentPhoto = '';
     logAction('الإيجار', `تأجير ${equipSummary} للمستأجر ${customer} (${startTimeVal}) بمجموع كلي ${totalCalculatedAmount.toLocaleString()} د.ع`);
     save(); closeModal('rentModal'); render();
@@ -2465,19 +2511,19 @@
     const eq = state.equipments.find(x => String(x.id) === String(sel.value));
     const eqName = eq ? eq.name : (sel.selectedOptions[0] ? sel.selectedOptions[0].text.split(' (')[0] : 'معدة');
     const newDate = document.getElementById('rdNewEquipDate').value || document.getElementById('rdStartDate').value || getTodayLocalDateStr();
-    const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value) || 1);
-    const newItemPrice = parseFloat(document.getElementById('rdNewItemPrice').value) || 0;
-    const newDailyPrice = parseFloat(document.getElementById('rdNewDailyPrice').value) || 0;
-    const lineDays = calculateDaysFromStartDate(newDate);
+    const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value, 10) || 1);
+    const newItemPrice = Math.max(0, parseFloat(document.getElementById('rdNewItemPrice').value) || 0);
+    const newDailyPrice = Math.max(0, parseFloat(document.getElementById('rdNewDailyPrice').value) || 0);
+    const currentDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || calculateDaysFromStartDate(newDate));
 
     editingRentLines.push({
       name: eqName,
       count: newCount,
       itemPrice: newItemPrice,
       dailyPrice: newDailyPrice,
-      days: lineDays
+      days: currentDays
     });
-    renderRdLinesEditorAndCalc();
+    renderRdLinesEditorAndCalc(true);
   }
 
   function addNewEquipEntryForRent() {
@@ -2490,11 +2536,12 @@
     const eqName = eq ? eq.name : (sel.selectedOptions[0] ? sel.selectedOptions[0].text.split(' (')[0] : 'معدة');
     const newDate = document.getElementById('rdNewEquipDate').value || getTodayLocalDateStr();
     const newTime = formatTime12HourFromDate(new Date());
-    const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value) || 1);
-    const newItemPrice = parseFloat(document.getElementById('rdNewItemPrice').value) || 0;
-    const newDailyPrice = parseFloat(document.getElementById('rdNewDailyPrice').value) || 0;
+    const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value, 10) || 1);
+    const newItemPrice = Math.max(0, parseFloat(document.getElementById('rdNewItemPrice').value) || 0);
+    const newDailyPrice = Math.max(0, parseFloat(document.getElementById('rdNewDailyPrice').value) || 0);
     const newDays = calculateDaysFromStartDate(newDate);
     const lineDaily = newDailyPrice * newCount;
+    const lineTotal = lineDaily * newDays;
 
     state.rents.unshift({
       id: Date.now(),
@@ -2506,7 +2553,7 @@
       manualDaysOverride: false,
       manualDaysValue: null,
       itemPrice: newItemPrice * newCount,
-      amount: lineDaily * newDays,
+      amount: lineTotal,
       dailyPrice: lineDaily,
       unitDailyPrice: newDailyPrice,
       phone: parentRent.phone || 'لا يوجد',
@@ -2528,19 +2575,23 @@
   }
 
   function onRdDateChange() {
-    const newDate = document.getElementById('rdStartDate').value;
+    const newDate = document.getElementById('rdStartDate').value || getTodayLocalDateStr();
     const autoDays = calculateDaysFromStartDate(newDate);
-    document.getElementById('rdDays').value = autoDays;
+    document.getElementById('rdDays').value = String(autoDays);
     editingRentLines = editingRentLines.map(ln => ({ ...ln, days: autoDays }));
-    renderRdLinesEditorAndCalc();
+    renderRdLinesEditorAndCalc(true);
   }
 
   function updateRdLineField(idx, field, val) {
     if (!editingRentLines[idx]) return;
     if (field === 'count') editingRentLines[idx].count = Math.max(1, parseInt(val, 10) || 1);
     else if (field === 'dailyPrice') editingRentLines[idx].dailyPrice = Math.max(0, parseFloat(val) || 0);
-    else if (field === 'days') editingRentLines[idx].days = Math.max(1, parseInt(val, 10) || 1);
-    else if (field === 'itemPrice') editingRentLines[idx].itemPrice = Math.max(0, parseFloat(val) || 0);
+    else if (field === 'days') {
+      const nextDays = Math.max(1, parseInt(val, 10) || 1);
+      editingRentLines[idx].days = nextDays;
+      const rdDaysEl = document.getElementById('rdDays');
+      if (rdDaysEl) rdDaysEl.value = String(nextDays);
+    } else if (field === 'itemPrice') editingRentLines[idx].itemPrice = Math.max(0, parseFloat(val) || 0);
     renderRdLinesEditorAndCalc(false);
   }
 
@@ -2557,8 +2608,9 @@
 
     if (rebuildInputs && editorBox) {
       editorBox.innerHTML = editingRentLines.map((ln, idx) => {
-        const lineDaily = ln.count * ln.dailyPrice;
-        const lineTotal = lineDaily * ln.days;
+        const lineDaily = Math.max(1, parseInt(ln.count, 10) || 1) * Math.max(0, parseFloat(ln.dailyPrice) || 0);
+        const lineDays = Math.max(1, parseInt(ln.days, 10) || 1);
+        const lineTotal = lineDaily * lineDays;
         return `
           <div class="edit-equip-row-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -2588,12 +2640,15 @@
     let grandTotal = 0;
     if (breakdownBox) {
       breakdownBox.innerHTML = editingRentLines.map(ln => {
-        const lineDaily = ln.count * ln.dailyPrice;
-        const lineTotal = lineDaily * ln.days;
+        const cnt = Math.max(1, parseInt(ln.count, 10) || 1);
+        const dPrice = Math.max(0, parseFloat(ln.dailyPrice) || 0);
+        const daysVal = Math.max(1, parseInt(ln.days, 10) || 1);
+        const lineDaily = cnt * dPrice;
+        const lineTotal = lineDaily * daysVal;
         grandTotal += lineTotal;
         return `
           <div style="display:flex; justify-content:space-between; padding:2px 0;">
-            <span><b>${ln.name}</b> × ${ln.count} (اليوم: ${lineDaily.toLocaleString()} × ${ln.days} يوم)</span>
+            <span><b>${ln.name}</b> × ${cnt} (اليوم: ${lineDaily.toLocaleString()} × ${daysVal} يوم)</span>
             <b>${lineTotal.toLocaleString()} د.ع</b>
           </div>
         `;
@@ -2606,7 +2661,8 @@
   }
 
   function recalcRentDetailLive() {
-    const newDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || 1);
+    const rawDays = parseInt(document.getElementById('rdDays').value, 10);
+    const newDays = Math.max(1, isNaN(rawDays) ? 1 : rawDays);
     editingRentLines = editingRentLines.map(ln => ({ ...ln, days: newDays }));
     renderRdLinesEditorAndCalc(true);
   }
@@ -2617,13 +2673,14 @@
     const breakdown = computeRentBreakdown(r);
     editingRentLines = breakdown.lines.map(ln => ({ ...ln }));
     const activeDays = r.status === 'active' ? getEffectiveRentDays(r) : Math.max(1, parseInt(r.days, 10) || 1);
+    editingRentLines = editingRentLines.map(ln => ({ ...ln, days: r.status === 'active' ? activeDays : Math.max(1, parseInt(ln.days, 10) || activeDays) }));
 
     document.getElementById('rdRentId').value = r.id;
     document.getElementById('rdTitle').innerText = r.status === 'active' ? 'تفاصيل الإيجار النشط' : 'تفاصيل الإيجار المنتهي';
     document.getElementById('rdCustomer').value = r.customer;
     document.getElementById('rdPhone').value = r.phone;
     document.getElementById('rdStartDate').value = r.startDate || getTodayLocalDateStr();
-    document.getElementById('rdDays').value = activeDays;
+    document.getElementById('rdDays').value = String(activeDays);
     document.getElementById('rdNote').value = r.note || '';
     document.getElementById('rdCameraInput').value = '';
     document.getElementById('rdGalleryInput').value = '';
@@ -2651,13 +2708,16 @@
       photoImg.style.display = 'none';
     }
 
+    const liveDailyTotal = editingRentLines.reduce((s, ln) => s + (Math.max(1, parseInt(ln.count, 10) || 1) * Math.max(0, parseFloat(ln.dailyPrice) || 0)), 0);
+    const liveGrandTotal = editingRentLines.reduce((s, ln) => s + (Math.max(1, parseInt(ln.count, 10) || 1) * Math.max(0, parseFloat(ln.dailyPrice) || 0) * Math.max(1, parseInt(ln.days, 10) || 1)), 0);
+
     let extra = `${formatRentStartDisplay(r)}`;
     if (r.status === 'returned') {
       extra += ` | ${formatRentReturnDisplay(r)}`;
     }
-    extra += `<br>الإيجار اليومي الكلي: ${breakdown.dailyTotal.toLocaleString()} د.ع/يوم | المجموع الكلي: <b>${breakdown.grandTotal.toLocaleString()} د.ع</b>`;
+    extra += `<br>الإيجار اليومي الكلي: ${liveDailyTotal.toLocaleString()} د.ع/يوم | المجموع الكلي: <b>${liveGrandTotal.toLocaleString()} د.ع</b>`;
     if (r.status === 'returned') {
-      extra += `<br>المبلغ المستلم: ${(r.amount || 0).toLocaleString()} د.ع`;
+      extra += `<br>المبلغ المستلم: ${liveGrandTotal.toLocaleString()} د.ع`;
     }
     document.getElementById('rdExtraInfo').innerHTML = extra;
     document.getElementById('rentDetailModal').classList.add('open');
@@ -2669,19 +2729,24 @@
     if (!r) return;
 
     const newCustomer = document.getElementById('rdCustomer').value.trim();
+    if (!newCustomer) return alert('أدخل اسم المستأجر');
     const newPhone = document.getElementById('rdPhone').value.trim();
-    const newStartDate = document.getElementById('rdStartDate').value || r.startDate;
+    const newStartDate = document.getElementById('rdStartDate').value || r.startDate || getTodayLocalDateStr();
     const autoDaysFromNewDate = calculateDaysFromStartDate(newStartDate);
-    const editedDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || autoDaysFromNewDate);
+    const rawDays = parseInt(document.getElementById('rdDays').value, 10);
+    const editedDays = Math.max(1, isNaN(rawDays) ? autoDaysFromNewDate : rawDays);
     const editedNote = document.getElementById('rdNote').value.trim();
 
     r.customer = newCustomer;
-    r.phone = newPhone;
+    r.phone = newPhone || 'لا يوجد';
     r.startDate = newStartDate;
     if (!r.startTime12) r.startTime12 = formatTime12HourFromDate(new Date());
     r.days = editedDays;
 
-    if (editedDays === autoDaysFromNewDate) {
+    if (r.status !== 'active') {
+      r.manualDaysOverride = true;
+      r.manualDaysValue = editedDays;
+    } else if (editedDays === autoDaysFromNewDate) {
       r.manualDaysOverride = false;
       r.manualDaysValue = null;
     } else {
@@ -2690,7 +2755,7 @@
     }
 
     r.equipmentItems = editingRentLines.map(ln => ({
-      name: ln.name,
+      name: formatCleanEquipBaseName(ln.name) || 'معدة',
       count: Math.max(1, parseInt(ln.count, 10) || 1),
       dailyPrice: Math.max(0, parseFloat(ln.dailyPrice) || 0),
       itemPrice: Math.max(0, parseFloat(ln.itemPrice) || 0),
@@ -2718,37 +2783,54 @@
   function openReturnModal(id, event) {
     event.stopPropagation();
     const r = state.rents.find(x => x.id === id);
-    const { dailyTotal, grandTotal } = computeRentBreakdown(r);
+    if (!r) return;
     const diff = getEffectiveRentDays(r);
+    const syncedRecord = {
+      ...r,
+      days: diff,
+      equipmentItems: normalizeRentLines({ ...r, days: diff }).map(ln => ({
+        ...ln,
+        days: (r.manualDaysOverride && r.manualDaysValue) ? diff : Math.max(1, parseInt(ln.days, 10) || diff)
+      }))
+    };
+    const { dailyTotal, grandTotal } = computeRentBreakdown(syncedRecord);
     r.days = diff;
+    r.equipmentItems = syncedRecord.equipmentItems;
     r.dailyPrice = dailyTotal;
     r.calculatedDue = grandTotal;
     document.getElementById('retRentId').value = r.id;
     document.getElementById('retEquipName').innerText = `${r.customer} — ${r.equipName}`;
-    document.getElementById('retDetails').innerHTML = `${formatRentStartDisplay(r)} | الإيجار اليومي: ${dailyTotal.toLocaleString()} د.ع/يوم`;
+    document.getElementById('retDetails').innerHTML = `${formatRentStartDisplay(r)} | المدة: ${diff} يوم | الإيجار اليومي: ${dailyTotal.toLocaleString()} د.ع/يوم`;
     document.getElementById('retTotalDue').innerText = r.calculatedDue.toLocaleString() + ' د.ع';
     document.getElementById('returnRentModal').classList.add('open');
   }
 
   function finishReturnRent(type) {
     const r = state.rents.find(x => x.id == document.getElementById('retRentId').value);
+    if (!r) return;
     const nowInfo = getNowDateAnd12Time();
+    const diff = getEffectiveRentDays(r);
+    r.days = diff;
+    const { dailyTotal, grandTotal } = computeRentBreakdown({ ...r, status: 'returned', days: diff });
+    const dueAmount = grandTotal;
     r.status = 'returned';
     if (!r.startDate) r.startDate = nowInfo.dateStr;
     if (!r.startTime12) r.startTime12 = nowInfo.time12;
     r.returnDate = nowInfo.dateStr;
     r.returnTime12 = nowInfo.time12;
-    r.amount = r.calculatedDue;
+    r.dailyPrice = dailyTotal;
+    r.amount = dueAmount;
+    r.calculatedDue = dueAmount;
     if (type === 'account') {
       let d = state.debts.find(x => x.name === r.customer);
       if (d) {
-        d.amount += r.calculatedDue;
-        d.history.unshift({ type: 'أجور إيجار', amount: r.calculatedDue, date: nowInfo.full12, bgColor: '#ffffff' });
+        d.amount += dueAmount;
+        d.history.unshift({ type: 'أجور إيجار', amount: dueAmount, date: nowInfo.full12, bgColor: '#ffffff' });
       } else {
-        state.debts.unshift({ id: Date.now(), name: r.customer, amount: r.calculatedDue, phone: r.phone, photo: r.photo || '', cardColor: '#ffffff', textColor: '#111827', history: [{ type: 'أجور إيجار', amount: r.calculatedDue, date: nowInfo.full12, bgColor: '#ffffff' }] });
+        state.debts.unshift({ id: Date.now(), name: r.customer, amount: dueAmount, phone: r.phone, photo: r.photo || '', cardColor: '#ffffff', textColor: '#111827', history: [{ type: 'أجور إيجار', amount: dueAmount, date: nowInfo.full12, bgColor: '#ffffff' }] });
       }
     }
-    logAction('الإيجار', `استلام معدات (${r.equipName}) من ${r.customer} بتاريخ ${nowInfo.full12}`);
+    logAction('الإيجار', `استلام معدات (${r.equipName}) من ${r.customer} بتاريخ ${nowInfo.full12} بمبلغ ${dueAmount.toLocaleString()} د.ع`);
     save(); closeModal('returnRentModal'); render();
   }
 
@@ -3174,11 +3256,11 @@
       const currentDay = getTodayLocalDateStr();
       if (currentDay !== lastTrackedCalendarDay) {
         lastTrackedCalendarDay = currentDay;
-        if (currentTab === 'rents' && !document.querySelector('.modal.open')) {
+        if (!document.querySelector('.modal.open')) {
           render();
         }
       }
-    }, 20000);
+    }, 15000);
   }
 
   setupAppIdentity();
@@ -3891,1252 +3973,169 @@
     .t-sec.p-emboss { box-shadow: inset 1px 1px 3px rgba(0,0,0,.1); }
 
     .t-name { display: inline-block; padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: 14px; }
-    .t-name.p-3d, .t-name.p-flat { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
-    .t-name.p-glass { background: rgba(255,255,255,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.7); color: #111827; }
-    .t-name.p-neon { background: transparent; border: 2px solid currentColor; text-shadow: 0 0 8px currentColor; }
-    .t-name.p-emboss { background: #e5e7eb; color: #111827; box-shadow: inset 2px 2px 4px rgba(0,0,0,.12), inset -2px -2px 4px rgba(255,255,255,.9); }
+    .t-name.p-flat { background: #eef2ff; color: #1e3a8a; }
+    .t-name.p-3d { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+    .t-name.p-glass { background: rgba(255,255,255,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.85); color: #111827; }
+    .t-name.p-neon { background: #0f172a; color: #22d3ee; border: 1px solid #22d3ee; box-shadow: 0 0 10px rgba(34,211,238,.6); }
+    .t-name.p-emboss { background: #e5e7eb; color: #111827; box-shadow: inset 2px 2px 4px rgba(0,0,0,.15), inset -2px -2px 4px rgba(255,255,255,.9); }
   `;
   document.head.appendChild(presetStyle);
 
-  const searchBoxEl = document.getElementById('searchBox');
-  searchBoxEl.parentElement.style.position = 'relative';
-  searchBoxEl.style.paddingLeft = '40px';
-  searchBoxEl.insertAdjacentHTML('afterend', `<button id="sbClear" type="button" title="مسح البحث" style="position:absolute; left:22px; top:50%; transform:translateY(-50%); background:#dc2626; color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-size:15px; font-weight:bold; cursor:pointer; display:none; line-height:1;">×</button>`);
-  document.getElementById('sbClear').onclick = function () {
-    searchBoxEl.value = '';
-    render();
-    searchBoxEl.focus();
-  };
+  function applyPresetToEl(el, preset, customColor) {
+    if (!el || !preset || preset === 'flat') return;
+    el.classList.add('p-' + preset);
+    if (el.classList.contains('t-name') && preset === '3d') {
+      const c = customColor || '#1d4ed8';
+      el.style.background = `linear-gradient(160deg, ${shade(c, 0.25)} 0%, ${c} 55%, ${shade(c, -0.25)} 100%)`;
+      el.style.boxShadow = `0 4px 0 ${shade(c, -0.4)}, 0 6px 12px rgba(0,0,0,.25)`;
+    }
+  }
 
-  renderDebtHistoryList = function (d) {
-    const hist = d.history || [];
-    const S = styles();
-    const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    return hist.map((h, idx) => {
-      const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      const isPay = Number(h.amount) < 0;
-      const title = (h.note && String(h.note).trim()) ? String(h.note).trim() : 'بدون تفاصيل';
-      const seq = hist.length - 1 - idx;
-      let style = '';
-      if (h.bgColor && h.bgColor !== '#ffffff') {
-        style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
-      } else if (state.ui.altColors !== false) {
-        const pal = seq % 2 === 0
-          ? { bg: '#dcfce7', bd: '#86efac', tx: '#14532d' }
-          : { bg: '#dbeafe', bd: '#93c5fd', tx: '#1e3a8a' };
-        style += `background:${pal.bg}; border:1px solid ${pal.bd};`;
-        if (!h.textColor) style += `color:${pal.tx};`;
-      }
-      if (h.textColor) style += `color:${h.textColor};`;
-      return `<div class="history-item t-hist p-${S.hist}" style="${style}" onclick="openEditHistory(${d.id}, ${idx})">
-        <div style="flex:1; min-width:0;">
-          <div class="hist-title">${e2(title)}</div>
-          <div style="font-size:10px; margin-top:2px;"><span style="color:#6b7280;">${e2(h.type || '')}</span> · <span class="dt-txt">${e2(formatHistoryDateTime12(h.date))}</span></div>
-        </div>
-        <div style="text-align:left; white-space:nowrap; margin-right:6px;">
-          <div style="font-weight:bold; color:${isPay ? '#dc2626' : '#2563eb'};">${isPay ? '' : '+'}${fmt(h.amount)} د.ع</div>
-          <div style="font-size:10px; color:#6b7280;">الرصيد: ${fmt(after)}</div>
-        </div>
-      </div>`;
-    }).join('');
-  };
-
-  decorateDebtNames = function (area) {
-    const S = styles();
+  function styleDebtNames(area) {
+    const p = styles().names;
     area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
       const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
       const d = m ? state.debts.find(x => x.id === Number(m[1])) : null;
-      const nameEl = card.querySelector('.clickable-name');
-      if (!d || !nameEl) return;
-      const color = d.tagColor || '#1d4ed8';
+      const old = card.querySelector('.name-3d, .clickable-name');
+      if (!d || !old) return;
       const span = document.createElement('span');
-      span.className = 't-name p-' + S.names;
+      span.className = 't-name';
       span.textContent = (d.tagEmoji ? d.tagEmoji + ' ' : '') + d.name;
-      if (S.names === '3d') {
-        span.style.background = `linear-gradient(160deg, ${shade(color, 0.25)} 0%, ${color} 55%, ${shade(color, -0.25)} 100%)`;
-        span.style.boxShadow = `0 4px 0 ${shade(color, -0.4)}, 0 6px 12px rgba(0,0,0,.25)`;
-      } else if (S.names === 'flat') {
-        span.style.background = color;
-      } else if (S.names === 'neon') {
-        span.style.color = color;
-        span.style.borderColor = color;
-      }
-      nameEl.replaceWith(span);
-    });
-  };
-
-  function renameSearchLabels(area) {
-    area.querySelectorAll('[onclick^="openDebtDetail("] .clickable-name').forEach(el => {
-      if (el.textContent.startsWith('مدين:')) el.textContent = el.textContent.replace('مدين:', 'عليه:');
+      applyPresetToEl(span, p, d.tagColor || '#1d4ed8');
+      old.replaceWith(span);
     });
   }
 
-  function tagStyles(area, q) {
-    const S = styles();
-    area.querySelectorAll('[onclick^="openDebtDetail("],[onclick^="openItemModal("],[onclick^="openRentDetailModal("]').forEach(card => {
-      if (card.classList.contains('card')) card.classList.add('t-card', 'p-' + S.cards);
+  function applyPresets(area) {
+    const st = styles();
+    area.querySelectorAll('.card').forEach(c => {
+      c.classList.add('t-card');
+      applyPresetToEl(c, st.cards);
     });
-    area.querySelectorAll('.sec-chip').forEach(c => c.classList.add('t-sec', 'p-' + S.sections));
-    if (!q) {
-      area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
-        card.querySelectorAll('span[style*="font-size:11px"], div[style*="var(--price-color)"]').forEach(el => {
-          el.classList.add('t-num', 'p-' + S.nums);
-        });
+    area.querySelectorAll('.sec-chip').forEach(s => {
+      s.classList.add('t-sec');
+      applyPresetToEl(s, st.sections);
+    });
+    if (st.nums && st.nums !== 'flat') {
+      area.querySelectorAll('.card').forEach(c => {
+        const last = c.querySelector(':scope > div:last-child');
+        if (last && /د\.ع/.test(last.textContent) && !last.querySelector('.card')) {
+          last.classList.add('t-num');
+          applyPresetToEl(last, st.nums);
+        }
+      });
+    }
+    styleDebtNames(area);
+    if (state.ui.altColors !== false) {
+      const alts = ['#eff6ff', '#f0fdf4', '#fefce8', '#fdf2f8'];
+      area.querySelectorAll('.card').forEach((c, i) => {
+        if (!c.style.background && !c.style.backgroundColor) c.style.background = alts[i % alts.length];
       });
     }
   }
 
-  postRenderEnhance = function () {
+  decorateDebtNames = function (area) { styleDebtNames(area); };
+
+  const _r4 = render;
+  render = function () {
+    _r4();
     const area = document.getElementById('mainContent');
-    if (!area) return;
-    const q = searchBoxEl.value.trim();
-    const sb = document.getElementById('sbClear');
-    if (sb) sb.style.display = q ? 'block' : 'none';
-    if (q) renameSearchLabels(area);
-    if (!q && currentTab === 'debts') decorateDebtNames(area);
-    tagStyles(area, q);
+    if (area) applyPresets(area);
   };
-
-  function buildStyleCard() {
-    const S = styles();
-    const opts = cur => Object.keys(PRESET_LABELS).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${PRESET_LABELS[k]}</option>`).join('');
-    return `
-      <div id="uiStyleCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">🎨 صيغة العرض لكل عنصر</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          <div class="form-group"><label>الأسماء (الشريط)</label><select id="stNames" class="form-control">${opts(S.names)}</select></div>
-          <div class="form-group"><label>البطاقات (المستطيل)</label><select id="stCards" class="form-control">${opts(S.cards)}</select></div>
-          <div class="form-group"><label>الحركات</label><select id="stHist" class="form-control">${opts(S.hist)}</select></div>
-          <div class="form-group"><label>الأرقام (المبلغ والهاتف)</label><select id="stNums" class="form-control">${opts(S.nums)}</select></div>
-          <div class="form-group"><label>الأقسام</label><select id="stSec" class="form-control">${opts(S.sections)}</select></div>
-        </div>
-        <div class="switch-row" style="margin-top:6px;">
-          <label for="stAlt" style="margin:0; cursor:pointer;">🔁 تلوين الحركات بالتبادل (أخضر، أزرق)</label>
-          <input type="checkbox" id="stAlt" ${state.ui.altColors !== false ? 'checked' : ''}>
-        </div>
-      </div>`;
-  }
-
-  injectUICard = function () {
-    const area = document.getElementById('mainContent');
-    ['uiCard', 'uiSizeCard', 'uiStyleCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-    if (!area || currentTab !== 'reports' || searchBoxEl.value.trim()) return;
-    area.insertAdjacentHTML('afterbegin', buildUICard() + buildSizeCard() + buildStyleCard());
-  };
-
-  window.smartSaveUI = function () {
-    const val = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
-    const chk = (id, def) => { const el = document.getElementById(id); return el ? el.checked : def; };
-    const z = state.ui.sizes || {};
-    const S = styles();
-    state.ui = Object.assign({}, state.ui, {
-      dtColor: val('uiDt', state.ui.dtColor),
-      bgColor: val('uiBg', state.ui.bgColor),
-      mainColor: val('uiMain', state.ui.mainColor),
-      accentColor: val('uiAccent', state.ui.accentColor),
-      sizes: {
-        act: Math.max(8, Math.min(22, parseInt(val('szAct', z.act), 10) || 11)),
-        form: Math.max(10, Math.min(26, parseInt(val('szForm', z.form), 10) || 14)),
-        hist: Math.max(10, Math.min(26, parseInt(val('szHist', z.hist), 10) || 14))
-      },
-      styles: {
-        names: val('stNames', S.names),
-        cards: val('stCards', S.cards),
-        hist: val('stHist', S.hist),
-        nums: val('stNums', S.nums),
-        sections: val('stSec', S.sections)
-      },
-      altColors: chk('stAlt', state.ui.altColors !== false)
-    });
-    const pe = document.getElementById('uiPanelOn');
-    if (pe) state.smart.panelEnabled = pe.checked;
-    save();
-    render();
-    alert('تم حفظ إعدادات المظهر وصيغ العرض.');
-  };
-
-  applySizes();
-
-  /* ===== الدفعة الخامسة: ألوان البطاقات، تمييز البحث، أحجام إضافية، صيغ إضافية ===== */
-  PRESET_LABELS.soft = 'ناعم';
-  PRESET_LABELS.gradient = 'متدرج';
-
-  const clampNum = (x, lo, hi, def) => { const n = parseInt(x, 10); return isNaN(n) ? def : Math.max(lo, Math.min(hi, n)); };
-
-  const extraStyle = document.createElement('style');
-  extraStyle.textContent = `
-    .t-card.p-soft { box-shadow: 0 2px 4px rgba(0,0,0,.04), 0 8px 20px rgba(0,0,0,.08) !important; border-radius: 20px !important; }
-    .t-card.p-gradient { border: 2px solid transparent !important; border-image: linear-gradient(135deg,#f472b6,#60a5fa,#34d399) 1; }
-    .t-hist.p-soft { box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-    .t-hist.p-gradient { border: 2px solid transparent !important; border-image: linear-gradient(135deg,#f472b6,#60a5fa,#34d399) 1; }
-    .t-num.p-soft { display: inline-block; padding: 2px 8px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
-    .t-num.p-gradient { display: inline-block; padding: 2px 8px; border-radius: 12px; background: linear-gradient(90deg,#f472b6,#60a5fa); color: #fff !important; }
-    .t-sec.p-soft { box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-    .t-sec.p-gradient { background: linear-gradient(90deg,#f472b6,#60a5fa) !important; color: #fff !important; border-color: transparent !important; }
-    .t-name.p-soft { background: #e0e7ff; color: #3730a3; box-shadow: 0 2px 6px rgba(55,48,163,.2); }
-    .t-name.p-gradient { background: linear-gradient(90deg,#f472b6,#60a5fa,#34d399); color: #fff; }
-    .t-amt { font-size: var(--sz-num) !important; }
-    .t-name { font-size: var(--sz-name) !important; }
-    .sl-label { font-weight: bold; color: #6b7280; }
-  `;
-  document.head.appendChild(extraStyle);
-
-  applySizes = function () {
-    const z = Object.assign({ act: 11, form: 14, hist: 14, num: 16, name: 14 }, (state.ui && state.ui.sizes) || {});
-    const root = document.documentElement;
-    root.style.setProperty('--sz-act', z.act + 'px');
-    root.style.setProperty('--sz-form', z.form + 'px');
-    root.style.setProperty('--sz-hist', z.hist + 'px');
-    root.style.setProperty('--sz-num', z.num + 'px');
-    root.style.setProperty('--sz-name', z.name + 'px');
-  };
-
-  // نقل شريط الاسم ولون المستطيل إلى الأسفل
-  const tagBoxEl = document.getElementById('ddTagBox');
-  tagBoxEl.insertAdjacentHTML('beforeend', `
-    <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
-      <span style="font-size:12px; font-weight:bold;">🎨 لون المستطيل</span>
-      <input type="color" id="ddCardBg" value="#ffffff" style="height:36px; width:64px; padding:2px;">
-      <button type="button" class="btn btn-gray" style="font-size:11px;" onclick="document.getElementById('ddCardBg').value='#ffffff'">بدون لون</button>
-    </div>`);
-  const dActionsEl = document.querySelector('#debtDetailModal .modal-box > .modal-actions');
-  if (dActionsEl) dActionsEl.before(tagBoxEl);
 
   const _openDebtDetail5 = openDebtDetail;
   openDebtDetail = function (id) {
     _openDebtDetail5(id);
-    const d = state.debts.find(x => x.id === id);
-    const bgEl = document.getElementById('ddCardBg');
-    if (d && bgEl) bgEl.value = d.cardBg || '#ffffff';
-  };
-
-  window.saveDebtTag = function () {
-    const id = Number(document.getElementById('ddCustomerId').value);
-    const d = state.debts.find(x => x.id === id);
-    if (!d) return;
-    d.tagColor = document.getElementById('ddTagColor').value || '#1d4ed8';
-    d.tagEmoji = document.getElementById('ddTagEmoji').value.trim();
-    d.cardBg = document.getElementById('ddCardBg').value || '#ffffff';
-    save();
-    render();
-    alert('تم حفظ شكل الاسم واللون.');
-  };
-
-  // تمييز نتائج البحث
-  function isBoundary(ch) { return !ch || /[\s|:.,،()\-\/]/.test(ch); }
-
-  function highlightSearch(area, q) {
-    const h = Object.assign({ color: '#dc2626', wordColor: '#16a34a', wordSize: 18 }, state.ui.search || {});
-    const qn = q.toLowerCase();
-    area.querySelectorAll('[onclick^="openDebtDetail("],[onclick^="openItemModal("],[onclick^="openRentDetailModal("]').forEach(card => {
-      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
-      const nodes = [];
-      let n;
-      while ((n = walker.nextNode())) {
-        if (n.parentElement && n.parentElement.classList.contains('sl-label')) continue;
-        if (n.nodeValue.toLowerCase().includes(qn)) nodes.push(n);
-      }
-      nodes.forEach(node => {
-        const text = node.nodeValue;
-        const lower = text.toLowerCase();
-        const frag = document.createDocumentFragment();
-        let pos = 0, idx;
-        while ((idx = lower.indexOf(qn, pos)) !== -1) {
-          frag.appendChild(document.createTextNode(text.slice(pos, idx)));
-          const whole = isBoundary(text.charAt(idx - 1)) && isBoundary(text.charAt(idx + qn.length));
-          const span = document.createElement('span');
-          span.textContent = text.slice(idx, idx + qn.length);
-          span.style.cssText = whole
-            ? `color:${h.wordColor}; font-weight:900; font-size:${h.wordSize}px;`
-            : `color:${h.color}; font-weight:bold;`;
-          frag.appendChild(span);
-          pos = idx + qn.length;
-        }
-        frag.appendChild(document.createTextNode(text.slice(pos)));
-        node.parentNode.replaceChild(frag, node);
-      });
+    const st = styles();
+    document.querySelectorAll('#ddHistoryList .history-item').forEach(h => {
+      h.classList.add('t-hist');
+      applyPresetToEl(h, st.hist);
     });
+    const bal = document.getElementById('ddCustomerBalance');
+    if (bal) { bal.classList.add('t-num'); applyPresetToEl(bal, st.nums); }
+  };
+
+  function presetSelect(id, cur) {
+    return `<select id="${id}" class="form-control">` +
+      Object.keys(PRESET_LABELS).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${PRESET_LABELS[k]}</option>`).join('') +
+      `</select>`;
   }
 
-  renameSearchLabels = function (area) {
-    area.querySelectorAll('[onclick^="openDebtDetail("] .clickable-name').forEach(el => {
-      const txt = el.textContent;
-      if (!txt.startsWith('مدين:')) return;
-      const rest = txt.replace(/^مدين:\s*/, '');
-      el.textContent = '';
-      const lab = document.createElement('span');
-      lab.className = 'sl-label';
-      lab.textContent = 'عليه: ';
-      el.appendChild(lab);
-      el.appendChild(document.createTextNode(rest));
-    });
-  };
-
-  tagStyles = function (area, q) {
-    const S = styles();
-    const defBg = state.ui.cardBg && state.ui.cardBg !== '#ffffff' ? state.ui.cardBg : '';
-    area.querySelectorAll('[onclick^="openDebtDetail("],[onclick^="openItemModal("],[onclick^="openRentDetailModal("]').forEach(card => {
-      if (!card.classList.contains('card')) return;
-      card.classList.add('t-card', 'p-' + S.cards);
-      const on = card.getAttribute('onclick') || '';
-      let bg = defBg;
-      if (on.startsWith('openDebtDetail(')) {
-        const m = on.match(/\((\d+)\)/);
-        const d = m ? state.debts.find(x => x.id === Number(m[1])) : null;
-        if (d && d.cardBg && d.cardBg !== '#ffffff') bg = d.cardBg;
-      }
-      if (bg) card.style.background = bg;
-    });
-    area.querySelectorAll('.sec-chip').forEach(c => c.classList.add('t-sec', 'p-' + S.sections));
-    if (!q) {
-      area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
-        card.querySelectorAll('div[style*="var(--price-color)"]').forEach(el => el.classList.add('t-num', 't-amt', 'p-' + S.nums));
-        card.querySelectorAll('span[style*="font-size:11px"]').forEach(el => el.classList.add('t-num', 'p-' + S.nums));
-      });
-    }
-  };
-
-  postRenderEnhance = function () {
-    const area = document.getElementById('mainContent');
-    if (!area) return;
-    const q = searchBoxEl.value.trim();
-    const sb = document.getElementById('sbClear');
-    if (sb) sb.style.display = q ? 'block' : 'none';
-    if (q) {
-      renameSearchLabels(area);
-      highlightSearch(area, q);
-    } else if (currentTab === 'debts') {
-      decorateDebtNames(area);
-    }
-    tagStyles(area, q);
-  };
-
-  function buildSizeCard2() {
-    const z = Object.assign({ act: 11, form: 14, hist: 14, num: 16, name: 14 }, state.ui.sizes || {});
-    const f = (label, id, val, lo, hi) => `<div class="form-group"><label>${label}</label><input type="number" id="${id}" class="form-control" min="${lo}" max="${hi}" value="${val}"></div>`;
+  function buildPresetCard() {
+    const st = styles();
     return `
-      <div id="uiSizeCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">📐 الأحجام</b>
+      <div id="uiPresetCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
+        <b style="font-size:14px;">✨ صيغ العرض والتلوين</b>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          ${f('أزرار دين/دفعة', 'szAct', z.act, 8, 22)}
-          ${f('المبلغ والملاحظة والمتبقي', 'szForm', z.form, 10, 26)}
-          ${f('تفاصيل الحركة', 'szHist', z.hist, 10, 26)}
-          ${f('حجم السعر (المبلغ)', 'szNum', z.num, 10, 30)}
-          ${f('حجم الاسم (الشريط)', 'szName', z.name, 10, 26)}
+          <div class="form-group"><label>أسماء الزبائن</label>${presetSelect('prNames', st.names)}</div>
+          <div class="form-group"><label>البطاقات</label>${presetSelect('prCards', st.cards)}</div>
+          <div class="form-group"><label>حركات الحساب</label>${presetSelect('prHist', st.hist)}</div>
+          <div class="form-group"><label>الأرقام والمبالغ</label>${presetSelect('prNums', st.nums)}</div>
+          <div class="form-group"><label>أقسام المخزن</label>${presetSelect('prSecs', st.sections)}</div>
         </div>
-        <button class="btn btn-green" style="width:100%;" onclick="smartSaveUI()">💾 حفظ الأحجام</button>
+        <div class="switch-row">
+          <label for="prAlt" style="margin:0; cursor:pointer;">🎨 تلوين تبادلي للبطاقات</label>
+          <input type="checkbox" id="prAlt" ${state.ui.altColors !== false ? 'checked' : ''}>
+        </div>
+        <button class="btn btn-green" style="width:100%;" onclick="smartSavePresets()">💾 حفظ صيغ العرض</button>
       </div>`;
   }
 
-  function buildStyleCard2() {
-    const S = styles();
-    const opts = cur => Object.keys(PRESET_LABELS).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${PRESET_LABELS[k]}</option>`).join('');
-    return `
-      <div id="uiStyleCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">🎨 صيغة العرض والألوان</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          <div class="form-group"><label>الأسماء (الشريط)</label><select id="stNames" class="form-control">${opts(S.names)}</select></div>
-          <div class="form-group"><label>البطاقات (المستطيل)</label><select id="stCards" class="form-control">${opts(S.cards)}</select></div>
-          <div class="form-group"><label>الحركات</label><select id="stHist" class="form-control">${opts(S.hist)}</select></div>
-          <div class="form-group"><label>الأرقام</label><select id="stNums" class="form-control">${opts(S.nums)}</select></div>
-          <div class="form-group"><label>الأقسام</label><select id="stSec" class="form-control">${opts(S.sections)}</select></div>
-          <div class="form-group"><label>لون البطاقات الافتراضي</label><input type="color" id="uiCardBg" class="form-control" value="${state.ui.cardBg || '#ffffff'}" style="height:38px; padding:2px;"></div>
-        </div>
-        <div class="switch-row" style="margin-top:6px;">
-          <label for="stAlt" style="margin:0; cursor:pointer;">🔁 تلوين الحركات بالتبادل (أخضر، أزرق)</label>
-          <input type="checkbox" id="stAlt" ${state.ui.altColors !== false ? 'checked' : ''}>
-        </div>
-        <button class="btn btn-green" style="width:100%;" onclick="smartSaveUI()">💾 حفظ الصيغ</button>
-      </div>`;
-  }
+  window.smartSavePresets = function () {
+    const v = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
+    state.ui.styles = {
+      names: v('prNames', '3d'),
+      cards: v('prCards', '3d'),
+      hist: v('prHist', '3d'),
+      nums: v('prNums', '3d'),
+      sections: v('prSecs', 'flat')
+    };
+    const prAlt = document.getElementById('prAlt');
+    if (prAlt) state.ui.altColors = prAlt.checked;
+    save();
+    render();
+    alert('تم حفظ صيغ العرض.');
+  };
 
-  function buildSearchCard() {
-    const s = Object.assign({ color: '#dc2626', wordColor: '#16a34a', wordSize: 18 }, state.ui.search || {});
-    return `
-      <div id="uiSearchCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">🔍 تمييز نتائج البحث</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
-          <div class="form-group"><label>لون الحرف المتكرر</label><input type="color" id="hlColor" class="form-control" value="${s.color}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>لون الكلمة الكاملة</label><input type="color" id="hlWordColor" class="form-control" value="${s.wordColor}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>حجم الكلمة الكاملة</label><input type="number" id="hlWordSize" class="form-control" min="10" max="40" value="${s.wordSize}"></div>
-        </div>
-        <button class="btn btn-green" style="width:100%;" onclick="smartSaveUI()">💾 حفظ</button>
-      </div>`;
-  }
-
+  const _injectUI4 = injectUICard;
   injectUICard = function () {
+    _injectUI4();
     const area = document.getElementById('mainContent');
-    ['uiCard', 'uiSizeCard', 'uiStyleCard', 'uiSearchCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-    if (!area || currentTab !== 'reports' || searchBoxEl.value.trim()) return;
-    area.insertAdjacentHTML('afterbegin', buildUICard() + buildSizeCard2() + buildStyleCard2() + buildSearchCard());
+    const old = document.getElementById('uiPresetCard');
+    if (old) old.remove();
+    if (!area || currentTab !== 'reports' || document.getElementById('searchBox').value.trim()) return;
+    area.insertAdjacentHTML('afterbegin', buildPresetCard());
   };
 
-  window.smartSaveUI = function () {
-    const v = (id, d) => { const el = document.getElementById(id); return el ? el.value : d; };
-    const c = (id, d) => { const el = document.getElementById(id); return el ? el.checked : d; };
-    const cur = state.ui;
-    const S = styles();
-    const z = Object.assign({ act: 11, form: 14, hist: 14, num: 16, name: 14 }, cur.sizes || {});
-    const sr = Object.assign({ color: '#dc2626', wordColor: '#16a34a', wordSize: 18 }, cur.search || {});
-    state.ui = Object.assign({}, cur, {
-      dtColor: v('uiDt', cur.dtColor),
-      bgColor: v('uiBg', cur.bgColor),
-      mainColor: v('uiMain', cur.mainColor),
-      accentColor: v('uiAccent', cur.accentColor),
-      cardBg: v('uiCardBg', cur.cardBg || '#ffffff'),
-      sizes: {
-        act: clampNum(v('szAct', z.act), 8, 22, 11),
-        form: clampNum(v('szForm', z.form), 10, 26, 14),
-        hist: clampNum(v('szHist', z.hist), 10, 26, 14),
-        num: clampNum(v('szNum', z.num), 10, 30, 16),
-        name: clampNum(v('szName', z.name), 10, 26, 14)
-      },
-      styles: {
-        names: v('stNames', S.names),
-        cards: v('stCards', S.cards),
-        hist: v('stHist', S.hist),
-        nums: v('stNums', S.nums),
-        sections: v('stSec', S.sections)
-      },
-      altColors: c('stAlt', cur.altColors !== false),
-      search: {
-        color: v('hlColor', sr.color),
-        wordColor: v('hlWordColor', sr.wordColor),
-        wordSize: clampNum(v('hlWordSize', sr.wordSize), 10, 40, 18)
-      }
-    });
-    const pe = document.getElementById('uiPanelOn');
-    if (pe) state.smart.panelEnabled = pe.checked;
-    save();
-    render();
-    alert('تم حفظ الإعدادات.');
-  };
-
-  applySizes();
-
-  /* ===== الدفعة السادسة: تصفير الحساب، تحديد الحركات، كل التفاصيل، ألوان الأقسام والتبادل ===== */
-  let histSel = new Set();
-
-  function altCfg() {
-    return Object.assign({ a: '#dcfce7', b: '#dbeafe', ta: '#14532d', tb: '#1e3a8a' }, (state.ui && state.ui.alt) || {});
+  const sb = document.getElementById('searchBox');
+  if (sb && !document.getElementById('clearSearchBtn')) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative; display:flex; align-items:center;';
+    sb.parentNode.insertBefore(wrap, sb);
+    wrap.appendChild(sb);
+    sb.style.paddingLeft = '36px';
+    const clr = document.createElement('button');
+    clr.id = 'clearSearchBtn';
+    clr.type = 'button';
+    clr.textContent = '×';
+    clr.title = 'مسح البحث';
+    clr.style.cssText = 'position:absolute; left:10px; background:#e5e7eb; color:#374151; border:none; border-radius:50%; width:22px; height:22px; font-size:15px; font-weight:bold; cursor:pointer; display:none; line-height:1;';
+    clr.onclick = () => { sb.value = ''; clr.style.display = 'none'; render(); sb.focus(); };
+    wrap.appendChild(clr);
+    const syncClr = () => { clr.style.display = sb.value ? 'block' : 'none'; };
+    sb.addEventListener('input', syncClr);
+    const _rClr = render;
+    render = function () { _rClr(); syncClr(); };
   }
 
-  function updateDelBtn() {
-    const b = document.getElementById('delSelBtn');
-    if (b) b.textContent = '🗑️ حذف المحدد (' + histSel.size + ')';
-  }
-
-  window.toggleHistSel = function (idx, on) {
-    if (on) histSel.add(idx); else histSel.delete(idx);
-    updateDelBtn();
-  };
-
-  renderDebtHistoryList = function (d) {
-    const hist = d.history || [];
-    const S = styles();
-    const A = altCfg();
-    const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    return hist.map((h, idx) => {
-      const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      const isPay = Number(h.amount) < 0;
-      const title = (h.note && String(h.note).trim()) ? String(h.note).trim() : 'بدون تفاصيل';
-      const seq = hist.length - 1 - idx;
-      let style = '';
-      if (h.bgColor && h.bgColor !== '#ffffff') {
-        style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
-      } else if (state.ui.altColors !== false) {
-        const useA = seq % 2 === 0;
-        style += `background:${useA ? A.a : A.b}; border:1px solid #cbd5e1;`;
-        if (!h.textColor) style += `color:${useA ? A.ta : A.tb};`;
-      }
-      if (h.textColor) style += `color:${h.textColor};`;
-      return `<div class="history-item t-hist p-${S.hist}" style="${style}" onclick="openEditHistory(${d.id}, ${idx})">
-        <input type="checkbox" ${histSel.has(idx) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleHistSel(${idx}, this.checked)" style="margin-left:6px; width:16px; height:16px; flex-shrink:0;">
-        <div style="flex:1; min-width:0;">
-          <div class="hist-title">${e2(title)}</div>
-          <div style="font-size:10px; margin-top:2px;"><span style="color:#6b7280;">${e2(h.type || '')}</span> · <span class="dt-txt">${e2(formatHistoryDateTime12(h.date))}</span></div>
-        </div>
-        <div style="text-align:left; white-space:nowrap; margin-right:6px;">
-          <div style="font-weight:bold; color:${isPay ? '#dc2626' : '#2563eb'};">${isPay ? '' : '+'}${fmt(h.amount)} د.ع</div>
-          <div style="font-size:10px; color:#6b7280;">الرصيد: ${fmt(after)}</div>
-        </div>
-      </div>`;
-    }).join('');
-  };
-
-  // أزرار جديدة في نافذة الدين
-  const hlEl = document.getElementById('ddHistoryList');
-  if (hlEl) hlEl.insertAdjacentHTML('beforebegin', `
-    <div id="histToolbar" style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-      <button type="button" class="btn btn-blue" style="font-size:11px; padding:5px 9px;" onclick="showAllDetails()">📋 كل التفاصيل</button>
-      <button type="button" id="delSelBtn" class="btn btn-red" style="font-size:11px; padding:5px 9px;" onclick="deleteSelectedHist()">🗑️ حذف المحدد (0)</button>
-    </div>`);
-
-  const delConfirmRow = document.querySelector('#ddInlineDeleteConfirm > div');
-  if (delConfirmRow) delConfirmRow.insertAdjacentHTML('afterbegin', `<button type="button" class="btn btn-amber" style="flex:1;" onclick="clearDebtDetails()">🧹 تصفير التفاصيل فقط (يبقى الاسم)</button>`);
-
-  const adModal = document.createElement('div');
-  adModal.className = 'modal';
-  adModal.id = 'allDetailsModal';
-  adModal.innerHTML = `<div class="modal-box"><div class="modal-title">📋 كل تفاصيل العمليات</div><div id="adBody" style="max-height:60vh; overflow-y:auto;"></div><div class="modal-actions"><button class="btn btn-gray" onclick="closeModal('allDetailsModal')">إغلاق</button></div></div>`;
-  document.body.appendChild(adModal);
-
-  window.showAllDetails = function () {
-    const id = Number(document.getElementById('ddCustomerId').value);
-    const d = state.debts.find(x => x.id === id);
-    if (!d) return;
-    const hist = d.history || [];
-    const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    document.getElementById('adBody').innerHTML = hist.length ? hist.map((h, idx) => {
-      const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      const isPay = Number(h.amount) < 0;
-      return `<div style="border:1px solid #e5e7eb; border-radius:10px; padding:8px; margin-bottom:6px;">
-        <div style="display:flex; justify-content:space-between; gap:8px;"><b>${e2((h.note && String(h.note).trim()) || 'بدون تفاصيل')}</b><b style="color:${isPay ? '#dc2626' : '#2563eb'}; white-space:nowrap;">${isPay ? '' : '+'}${fmt(h.amount)} د.ع</b></div>
-        <div style="font-size:11px; color:#6b7280; margin-top:4px;">${e2(h.type || '')} · ${e2(formatHistoryDateTime12(h.date))} · الرصيد: ${fmt(after)}</div>
-      </div>`;
-    }).join('') : '<div class="empty">لا توجد حركات</div>';
-    document.getElementById('allDetailsModal').classList.add('open');
-  };
-
-  window.deleteSelectedHist = function () {
-    const id = Number(document.getElementById('ddCustomerId').value);
-    const d = state.debts.find(x => x.id === id);
-    if (!d) return;
-    if (!histSel.size) return alert('حدد حركة واحدة على الأقل.');
-    if (!confirm(`حذف ${histSel.size} حركة من حساب ${d.name}؟`)) return;
-    d.history = (d.history || []).filter((_, i) => !histSel.has(i));
-    d.amount = d.history.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-    histSel = new Set();
-    save();
-    openDebtDetail(d.id);
-    render();
-  };
-
-  window.clearDebtDetails = function () {
-    const id = Number(document.getElementById('ddCustomerId').value);
-    const d = state.debts.find(x => x.id === id);
-    if (!d) return;
-    if (!confirm(`تصفير حساب ${d.name}؟ ستُحذف كل التفاصيل والحركات، ويبقى الاسم في القائمة وفي السجل.`)) return;
-    logAction('الديون', `تصفير حساب ${d.name} (حذف ${(d.history || []).length} حركة)`);
-    d.history = [];
-    d.amount = 0;
-    histSel = new Set();
-    document.getElementById('ddInlineDeleteConfirm').style.display = 'none';
-    save();
-    openDebtDetail(d.id);
-    render();
-  };
-
-  const _openDebtDetail6 = openDebtDetail;
-  openDebtDetail = function (id) {
-    histSel = new Set();
-    _openDebtDetail6(id);
-    updateDelBtn();
-  };
-
-  // ألوان الأقسام والعمليات بالتبادل
-  function applySectionThemes(area) {
-    const th = state.sectionTheme || {};
-    area.querySelectorAll('[onclick^="openItemModal("]').forEach(card => {
-      const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
-      if (!m) return;
-      const it = state.items.find(x => x.id === Number(m[1]));
-      const t = it ? th[it.section] : null;
-      if (!t) return;
-      if (t.bg && t.bg !== '#ffffff') card.style.background = t.bg;
-      if (t.tx && t.tx !== '#111827') card.style.color = t.tx;
-    });
-  }
-  const _tagStyles2 = tagStyles;
-  tagStyles = function (area, q) {
-    _tagStyles2(area, q);
-    applySectionThemes(area);
-  };
-
-  function buildAdvCard() {
-    const A = altCfg();
-    const th = state.sectionTheme || {};
-    const secs = [...new Set([
-      ...(state.sections || []).map(s => s.name),
-      ...state.items.map(i => i.section).filter(Boolean)
-    ])];
-    const secRows = secs.length ? secs.map(s => {
-      const t = th[s] || {};
-      return `<div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
-        <span style="flex:1; font-size:12px; font-weight:bold;">${e2(s)}</span>
-        <span style="font-size:10px;">خلفية</span>
-        <input type="color" data-sec-bg="${e2(s)}" value="${t.bg || '#ffffff'}" style="width:44px; height:30px; padding:1px;">
-        <span style="font-size:10px;">خط</span>
-        <input type="color" data-sec-tx="${e2(s)}" value="${t.tx || '#111827'}" style="width:44px; height:30px; padding:1px;">
-      </div>`;
-    }).join('') : '<div style="font-size:12px; color:#6b7280;">لا توجد أقسام</div>';
-    return `
-      <div id="uiAdvCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">🎨 ألوان متقدمة</b>
-        <div style="font-size:12px; font-weight:bold; margin-top:8px;">العمليات بالتبادل (لونان تختارهما)</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-          <div class="form-group"><label>اللون الأول (خلفية)</label><input type="color" id="altA" class="form-control" value="${A.a}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>اللون الثاني (خلفية)</label><input type="color" id="altB" class="form-control" value="${A.b}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>خط اللون الأول</label><input type="color" id="altTA" class="form-control" value="${A.ta}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>خط اللون الثاني</label><input type="color" id="altTB" class="form-control" value="${A.tb}" style="height:38px; padding:2px;"></div>
-        </div>
-        <div style="font-size:12px; font-weight:bold; margin-top:8px;">ألوان الأقسام (خلفية وخط)</div>
-        ${secRows}
-        <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="saveAdvUI()">💾 حفظ الألوان المتقدمة</button>
-      </div>`;
-  }
-
-  window.saveAdvUI = function () {
-    const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-    state.ui.alt = { a: v('altA'), b: v('altB'), ta: v('altTA'), tb: v('altTB') };
-    const th = {};
-    document.querySelectorAll('[data-sec-bg]').forEach(el => {
-      const name = el.dataset.secBg;
-      th[name] = Object.assign(th[name] || {}, { bg: el.value });
-    });
-    document.querySelectorAll('[data-sec-tx]').forEach(el => {
-      const name = el.dataset.secTx;
-      th[name] = Object.assign(th[name] || {}, { tx: el.value });
-    });
-    state.sectionTheme = th;
-    save();
-    render();
-    alert('تم حفظ الألوان المتقدمة.');
-  };
-
-  injectUICard = function () {
-    const area = document.getElementById('mainContent');
-    ['uiCard', 'uiSizeCard', 'uiStyleCard', 'uiSearchCard', 'uiAdvCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-    if (!area || currentTab !== 'reports' || searchBoxEl.value.trim()) return;
-    area.insertAdjacentHTML('afterbegin', buildUICard() + buildSizeCard2() + buildStyleCard2() + buildSearchCard() + buildAdvCard());
-  };
-
-  applySizes();
-
-  /* ===== الدفعة السابعة: ترتيب القوائم، مشاركة الكل كملف واحد، تصغير الأيقونات ===== */
-  const compactStyle = document.createElement('style');
-  compactStyle.textContent = `
-    .btn-icon { width: 30px !important; height: 30px !important; font-size: 14px !important; }
-    .q-btn { padding: 6px 4px !important; font-size: 11px !important; }
-    #debtDetailModal .detail-toolbar .btn,
-    #rentDetailModal .detail-toolbar .btn { padding: 4px 6px !important; font-size: 11px !important; }
-    #debtDetailModal .form-group .btn,
-    #rentDetailModal .form-group .btn { padding: 4px 6px !important; font-size: 11px !important; }
-  `;
-  document.head.appendChild(compactStyle);
-
-  function debtCmp(sel) {
-    const lastTs = d => { const h = (d.history || [])[0]; const dt = h ? parseDay(h.date) : null; return dt ? dt.getTime() : 0; };
-    const map = {
-      new: (a, b) => lastTs(b) - lastTs(a),
-      old: (a, b) => lastTs(a) - lastTs(b),
-      amtDesc: (a, b) => b.amount - a.amount,
-      amtAsc: (a, b) => a.amount - b.amount,
-      name: (a, b) => String(a.name).localeCompare(String(b.name), 'ar'),
-      nameDesc: (a, b) => String(b.name).localeCompare(String(a.name), 'ar')
-    };
-    return map[sel] || (() => 0);
-  }
-
-  function itemCmp(sel) {
-    const map = {
-      name: (a, b) => String(a.name).localeCompare(String(b.name), 'ar'),
-      priceDesc: (a, b) => b.price - a.price,
-      priceAsc: (a, b) => a.price - b.price,
-      qtyAsc: (a, b) => a.qty - b.qty,
-      sec: (a, b) => String(a.section || '').localeCompare(String(b.section || ''), 'ar')
-    };
-    return map[sel] || (() => 0);
-  }
-
-  function applySortDOM(area, key) {
-    const sel = (state.ui.sort || {})[key] || (key === 'debts' ? 'new' : 'name');
-    const isDebt = key === 'debts';
-    const cards = Array.from(area.querySelectorAll(isDebt ? '[onclick^="openDebtDetail("]' : '[onclick^="openItemModal("]'))
-      .filter(c => c.classList.contains('card'));
-    if (!cards.length) return;
-    const pairs = cards.map(c => {
-      const m = (c.getAttribute('onclick') || '').match(/\((\d+)\)/);
-      const id = m ? Number(m[1]) : null;
-      const obj = isDebt ? state.debts.find(x => x.id === id) : state.items.find(x => x.id === id);
-      return { c, obj };
-    }).filter(p => p.obj);
-    const cmp = isDebt ? debtCmp(sel) : itemCmp(sel);
-    pairs.sort((a, b) => cmp(a.obj, b.obj));
-    const parent = cards[0].parentElement;
-    pairs.forEach(p => parent.appendChild(p.c));
-  }
-
-  function listToolsHtml(tab) {
-    const key = tab === 'store' ? 'items' : 'debts';
-    const cur = (state.ui.sort || {})[key];
-    let sortHtml = '';
-    if (tab === 'debts') {
-      const opts = [['new', 'الأحدث حركة'], ['old', 'الأقدم حركة'], ['amtDesc', 'الأعلى مبلغاً'], ['amtAsc', 'الأقل مبلغاً'], ['name', 'الاسم (أ-ي)'], ['nameDesc', 'الاسم (ي-أ)']];
-      sortHtml = `<select class="form-control" style="flex:1; min-width:130px; padding:6px; font-size:12px;" onchange="setSortTab('debts', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${v === (cur || 'new') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    } else if (tab === 'store') {
-      const opts = [['name', 'الاسم (أ-ي)'], ['priceDesc', 'الأعلى سعراً'], ['priceAsc', 'الأقل سعراً'], ['qtyAsc', 'الأقل كمية'], ['sec', 'حسب القسم']];
-      sortHtml = `<select class="form-control" style="flex:1; min-width:130px; padding:6px; font-size:12px;" onchange="setSortTab('items', this.value)">${opts.map(([v, l]) => `<option value="${v}" ${v === (cur || 'name') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    }
-    const detBtn = tab === 'debts' ? `<button type="button" class="btn btn-amber" style="font-size:11px; padding:6px 8px;" onclick="shareList('debts','det')">📊 تفصيلي</button>` : '';
-    return `
-      <div id="listTools" style="background:#fff; border-radius:14px; padding:8px; margin-bottom:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-        ${sortHtml}
-        <button type="button" class="btn btn-teal" style="font-size:11px; padding:6px 8px;" onclick="shareList('${tab}','pdf')">📄 PDF</button>
-        <button type="button" class="btn btn-green" style="font-size:11px; padding:6px 8px;" onclick="shareList('${tab}','xls')">📊 Excel</button>
-        ${detBtn}
-      </div>`;
-  }
-
-  window.setSortTab = function (key, value) {
-    state.ui.sort = Object.assign({}, state.ui.sort || {}, { [key]: value });
-    save();
-    render();
-  };
-
-  function printTable(title, headers, rows) {
-    const w = window.open('', '_blank');
-    if (!w) return alert('المتصفح منع النافذة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.');
-    const head = headers.map(h => `<th>${e2(h)}</th>`).join('');
-    const body = rows.map(r => `<tr>${r.map(c => `<td>${e2(c)}</td>`).join('')}</tr>`).join('');
-    w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${e2(title)}</title>
-      <style>body{font-family:system-ui,sans-serif;padding:14px;font-size:12px} h2{margin:0 0 4px} table{width:100%;border-collapse:collapse} th,td{border:1px solid #999;padding:4px 6px;text-align:right} th{background:#e5e7eb}</style>
-      </head><body><h2>${e2(title)}</h2><div style="margin-bottom:8px;">${e2(state.storeName)} · ${e2(getNowDateAnd12Time().full12)}</div>
-      <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-      <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
-    w.document.close();
-  }
-
-  window.shareList = function (tab, kind) {
-    const fmt = kind === 'pdf' ? 'pdf' : 'xls';
-    const today = getTodayLocalDateStr();
-    if (tab === 'debts') {
-      const sel = (state.ui.sort || {}).debts || 'new';
-      const list = state.debts.slice().sort(debtCmp(sel));
-      let headers, rows, title;
-      if (kind === 'det') {
-        title = 'الديون - تفصيلي';
-        headers = ['العميل', 'الهاتف', 'التاريخ', 'النوع', 'التفاصيل', 'المبلغ', 'الرصيد بعد العملية'];
-        rows = [];
-        list.forEach(d => {
-          const hist = (d.history || []).slice().reverse();
-          let run = 0;
-          if (!hist.length) rows.push([d.name, d.phone || '', '', '', '', 0, 0]);
-          hist.forEach(h => {
-            run += Number(h.amount) || 0;
-            rows.push([d.name, d.phone || '', h.date || '', h.type || '', h.note || '', h.amount, run]);
-          });
-        });
-      } else {
-        title = 'الديون - ملخص';
-        headers = ['العميل', 'الهاتف', 'الرصيد', 'عدد الحركات', 'آخر حركة'];
-        rows = list.map(d => [d.name, d.phone || '', d.amount, (d.history || []).length, (d.history && d.history[0]) ? d.history[0].date : '']);
-        rows.push(['المجموع', '', list.reduce((s, d) => s + (Number(d.amount) || 0), 0), '', '']);
-      }
-      if (fmt === 'pdf') printTable(title, headers, rows);
-      else downloadCSV(`ديون-${kind === 'det' ? 'تفصيلي-' : ''}${today}.csv`, [headers, ...rows]);
-    } else if (tab === 'store') {
-      const sel = (state.ui.sort || {}).items || 'name';
-      const list = state.items.slice().sort(itemCmp(sel));
-      const headers = ['الصنف', 'القسم', 'السعر', 'التكلفة', 'الكمية'];
-      const rows = list.map(i => [i.name, i.section || '', i.price, i.cost || '', i.qty]);
-      if (fmt === 'pdf') printTable('المخزن', headers, rows);
-      else downloadCSV(`مخزن-${today}.csv`, [headers, ...rows]);
-    } else if (tab === 'rents') {
-      const headers = ['المستأجر', 'الهاتف', 'المعدات', 'الحالة', 'تاريخ البدء', 'تاريخ الاستلام', 'المجموع'];
-      const rows = state.rents.map(r => [
-        r.customer, r.phone || '', r.equipName || '',
-        r.status === 'active' ? 'مؤجر' : 'مستلم',
-        r.startDate || '', r.returnDate || '',
-        computeRentBreakdown(r).grandTotal
-      ]);
-      if (fmt === 'pdf') printTable('الإيجارات', headers, rows);
-      else downloadCSV(`إيجار-${today}.csv`, [headers, ...rows]);
-    }
-  };
-
-  const _pre7 = postRenderEnhance;
-  postRenderEnhance = function () {
-    _pre7();
-    const area = document.getElementById('mainContent');
-    const q = searchBoxEl.value.trim();
-    if (!area || q) return;
-    if (currentTab === 'debts' || currentTab === 'store' || currentTab === 'rents') {
-      area.insertAdjacentHTML('afterbegin', listToolsHtml(currentTab));
-      if (currentTab === 'debts') applySortDOM(area, 'debts');
-      if (currentTab === 'store') applySortDOM(area, 'items');
-    }
-  };
-
-  /* ===== الدفعة الثامنة: إلغاء الاستيراد، طرق حفظ واستعادة جديدة، الخطوط، ألوان الواجهة والخلفية ===== */
-  const lookStyle = document.createElement('style');
-  lookStyle.textContent = `
-    body.fs-3d .card b, body.fs-3d .clickable-name, body.fs-3d .hist-title, body.fs-3d header h1 { text-shadow: 0 2px 0 rgba(0,0,0,.25), 0 4px 6px rgba(0,0,0,.2); }
-    body.fs-shadow .card b, body.fs-shadow .clickable-name, body.fs-shadow .hist-title, body.fs-shadow header h1 { text-shadow: 1px 1px 2px rgba(0,0,0,.35); }
-    body.fs-outline .card b, body.fs-outline .clickable-name, body.fs-outline .hist-title, body.fs-outline header h1 { -webkit-text-stroke: 0.6px currentColor; }
-    body.fs-glow .card b, body.fs-glow .clickable-name, body.fs-glow .hist-title, body.fs-glow header h1 { text-shadow: 0 0 6px currentColor; }
-    body.fs-emboss .card b, body.fs-emboss .clickable-name, body.fs-emboss .hist-title, body.fs-emboss header h1 { text-shadow: 1px 1px 0 #fff, -1px -1px 0 rgba(0,0,0,.25); }
-  `;
-  document.head.appendChild(lookStyle);
-
-  const FONT_LABELS = { normal: 'عادي', '3d': 'ثلاثي الأبعاد', shadow: 'ظل', outline: 'حدود', glow: 'توهج', emboss: 'بارز' };
-
-  applyUIExtras = function () {
-    const u = state.ui || {};
-    const root = document.documentElement;
-    root.style.setProperty('--dt-color', u.dtColor || '#7c3aed');
-    root.style.setProperty('--main-color', u.mainColor || '#0B2A4A');
-    root.style.setProperty('--accent-color', u.accentColor || '#F26522');
-    const hc = u.headerColors || [u.accentColor || '#F26522', '#F2B21B', u.mainColor || '#0B2A4A'];
-    const hdr = document.querySelector('.header');
-    if (hdr) hdr.style.background = `linear-gradient(135deg, ${hc[0]} 0%, ${hc[1]} 50%, ${hc[2]} 100%)`;
-    const nav = document.querySelector('.bottom-nav');
-    if (nav) nav.style.background = u.navBg || '#ffffff';
-    document.body.style.color = u.textColor || '';
-    document.body.style.background = u.bgImage
-      ? `url(${u.bgImage}) center / cover fixed no-repeat`
-      : (u.bgColor || '#F4F6F8');
-    document.body.classList.remove('fs-3d', 'fs-shadow', 'fs-outline', 'fs-glow', 'fs-emboss');
-    if (u.fontStyle && u.fontStyle !== 'normal') document.body.classList.add('fs-' + u.fontStyle);
-  };
-
-  // إزالة قسم استيراد الديون من الإعدادات (يبقى زر حذف جميع الديون)
-  function removeImportSection() {
-    const ta = document.getElementById('smImport');
-    if (!ta) return;
-    const wrap = ta.parentElement;
-    const clr = wrap.querySelector('button[onclick="smartClearAllDebts()"]');
-    if (clr) wrap.replaceWith(clr); else wrap.remove();
-  }
-
-  function dlFile(name, content, type) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([content], { type }));
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-
-  // ---- نقاط الاستعادة داخل الهاتف ----
-  function loadPoints() {
-    try { return JSON.parse(localStorage.getItem('sunbula_points') || '[]'); } catch (_) { return []; }
-  }
-  function addRestorePoint(label) {
-    let pts = loadPoints();
-    pts.unshift({ t: Date.now(), label, data: getSnapshotWithoutBackups() });
-    pts = pts.slice(0, 5);
-    try {
-      localStorage.setItem('sunbula_points', JSON.stringify(pts));
-    } catch (_) {
-      try { localStorage.setItem('sunbula_points', JSON.stringify(pts.slice(0, 2))); }
-      catch (e2) { alert('مساحة التخزين في المتصفح ممتلئة، احذف بعض النقاط القديمة.'); }
-    }
-  }
-  function pointsHtml() {
-    const pts = loadPoints();
-    if (!pts.length) return '<div style="font-size:12px; color:#6b7280; margin-top:4px;">لا توجد نقاط بعد.</div>';
-    return pts.map((p, i) => `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e5e7eb; border-radius:10px; padding:6px; margin-top:6px; font-size:12px;">
-        <div><b>${e2(new Date(p.t).toLocaleString('ar-IQ'))}</b><br><span style="color:#6b7280;">${e2(p.label)}</span></div>
-        <div style="display:flex; gap:4px;">
-          <button class="btn btn-blue" style="padding:4px 8px; font-size:11px;" onclick="restorePoint(${i})">استعادة</button>
-          <button class="btn btn-red" style="padding:4px 8px; font-size:11px;" onclick="deletePoint(${i})">حذف</button>
-        </div>
-      </div>`).join('');
-  }
-  window.addPointNow = function () { addRestorePoint('يدوية'); alert('تم حفظ نقطة استعادة.'); render(); };
-  window.restorePoint = function (i) {
-    const p = loadPoints()[i];
-    if (!p) return;
-    if (!confirm('استعادة هذه النقطة؟ سيُحفظ الوضع الحالي تلقائياً قبل الاستعادة.')) return;
-    addRestorePoint('قبل الاستعادة');
-    if (restoreFromParsedData(p.data)) { alert('تمت الاستعادة.'); render(); }
-    else alert('تعذرت الاستعادة.');
-  };
-  window.deletePoint = function (i) {
-    const pts = loadPoints();
-    pts.splice(i, 1);
-    localStorage.setItem('sunbula_points', JSON.stringify(pts));
-    render();
-  };
-
-  // الحفظ التلقائي لنقاط الاستعادة
-  function maybeAutoPoint() {
-    const cfg = Object.assign({ enabled: false, hours: 6, last: 0 }, state.ui.autoPoint || {});
-    if (!cfg.enabled) return;
-    if (Date.now() - cfg.last < cfg.hours * 3600000) return;
-    addRestorePoint('تلقائية');
-    state.ui.autoPoint = Object.assign({}, cfg, { last: Date.now() });
-    localStorage.setItem('sunbula_db_v30', JSON.stringify(state));
-  }
-  const _save1 = save;
-  save = function () {
-    _save1.apply(null, arguments);
-    try { maybeAutoPoint(); } catch (_) {}
-  };
-  window.saveApUI = function () {
-    const cfg = state.ui.autoPoint || {};
-    state.ui.autoPoint = {
-      enabled: document.getElementById('apOn').checked,
-      hours: Number(document.getElementById('apHours').value) || 6,
-      last: cfg.last || 0
-    };
-    save();
-    render();
-    alert('تم حفظ إعداد النقاط التلقائية.');
-  };
-
-  // ---- ملف مشفّر بكلمة مرور ----
-  function b64enc(bytes) {
-    let s = '';
-    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    return btoa(s);
-  }
-  function b64dec(str) {
-    const bin = atob(str);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-  async function deriveKey(pass, salt) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  }
-  async function encryptText(text, pass) {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await deriveKey(pass, salt);
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
-    return JSON.stringify({ app: 'sunbula', v: 1, s: b64enc(salt), i: b64enc(iv), d: b64enc(new Uint8Array(ct)) });
-  }
-  async function decryptText(packStr, pass) {
-    const p = JSON.parse(packStr);
-    const key = await deriveKey(pass, b64dec(p.s));
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64dec(p.i) }, key, b64dec(p.d));
-    return new TextDecoder().decode(pt);
-  }
-  window.encryptedBackup = async function () {
-    if (!(window.crypto && crypto.subtle)) return alert('هذه الطريقة تحتاج تشغيل الصفحة من موقع آمن (HTTPS)، ولا تعمل من الملف المباشر في هذا المتصفح.');
-    const p1 = prompt('اكتب كلمة مرور للنسخة. احفظها، فلا يمكن استعادة النسخة بدونها:');
-    if (!p1) return;
-    const p2 = prompt('أعد كتابة كلمة المرور:');
-    if (p1 !== p2) return alert('كلمتا المرور غير متطابقتين.');
-    try {
-      const pack = await encryptText(JSON.stringify(getSnapshotWithoutBackups()), p1);
-      dlFile(`sunbula-secure-${getTodayLocalDateStr()}.sbk`, pack, 'application/json');
-      alert('تم حفظ النسخة المشفرة.');
-    } catch (err) { alert('تعذر التشفير: ' + err.message); }
-  };
-  window.restoreEncrypted = function (input) {
-    const f = input.files && input.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = async function () {
-      const pass = prompt('اكتب كلمة مرور النسخة:');
-      if (!pass) return;
-      try {
-        const text = await decryptText(String(r.result), pass);
-        const parsed = JSON.parse(text);
-        if (restoreFromParsedData(parsed)) { alert('تمت استعادة النسخة المشفرة.'); render(); }
-        else alert('الملف لا يحتوي على بيانات صالحة.');
-      } catch (err) { alert('كلمة المرور غير صحيحة أو الملف تالف.'); }
-      input.value = '';
-    };
-    r.readAsText(f);
-  };
-
-  // ---- مشاركة النسخة عبر تطبيقات الهاتف ----
-  window.shareBackupFile = async function () {
-    const json = JSON.stringify(getSnapshotWithoutBackups(), null, 2);
-    const name = `sunbula-${getTodayLocalDateStr()}.json`;
-    const file = new File([json], name, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: state.storeName, text: 'نسخة احتياطية' });
-        return;
-      } catch (err) { if (err && err.name === 'AbortError') return; }
-    }
-    dlFile(name, json, 'application/json');
-    alert('المشاركة المباشرة غير متاحة في هذا المتصفح، وتم تنزيل الملف بدلاً منها.');
-  };
-
-  function buildMethodsCard() {
-    const ap = Object.assign({ enabled: false, hours: 6 }, state.ui.autoPoint || {});
-    const hoursOpts = [1, 6, 12, 24].map(h => `<option value="${h}" ${h === ap.hours ? 'selected' : ''}>${h}</option>`).join('');
-    return `
-      <div id="uiMethodsCard" class="card" style="cursor:default; border:1px solid #bbf7d0;">
-        <b style="font-size:14px;">💾 طرق الحفظ والاستعادة</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
-          <button class="btn btn-green" style="font-size:12px;" onclick="encryptedBackup()">🔐 حفظ مشفّر بكلمة مرور</button>
-          <button class="btn btn-blue" style="font-size:12px;" onclick="document.getElementById('encFile').click()">🔓 استعادة من ملف مشفّر</button>
-          <button class="btn btn-teal" style="font-size:12px;" onclick="shareBackupFile()">📤 مشاركة نسخة (واتساب، بريد، درايف)</button>
-          <button class="btn btn-gray" style="font-size:12px;" onclick="addPointNow()">🕘 نقطة استعادة الآن</button>
-        </div>
-        <input type="file" id="encFile" accept=".sbk,.json" style="display:none;" onchange="restoreEncrypted(this)">
-        <div style="font-weight:bold; font-size:12px; margin-top:10px;">🕘 نقاط الاستعادة داخل الهاتف (آخر 5)</div>
-        <div>${pointsHtml()}</div>
-        <div class="switch-row" style="margin-top:10px;">
-          <label for="apOn" style="margin:0; cursor:pointer;">⏱️ حفظ تلقائي لنقاط الاستعادة</label>
-          <input type="checkbox" id="apOn" ${ap.enabled ? 'checked' : ''}>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <span style="font-size:12px;">كل</span>
-          <select id="apHours" class="form-control" style="width:90px; padding:6px;">${hoursOpts}</select>
-          <span style="font-size:12px;">ساعات</span>
-          <button class="btn btn-green" style="font-size:12px;" onclick="saveApUI()">حفظ</button>
-        </div>
-      </div>`;
-  }
-
-  // ---- الخطوط والألوان المتقدمة ----
-  function buildLookCard() {
-    const u = state.ui || {};
-    const hc = u.headerColors || [u.accentColor || '#F26522', '#F2B21B', u.mainColor || '#0B2A4A'];
-    const fontOpts = Object.keys(FONT_LABELS).map(k => `<option value="${k}" ${k === (u.fontStyle || 'normal') ? 'selected' : ''}>${FONT_LABELS[k]}</option>`).join('');
-    return `
-      <div id="uiLookCard" class="card" style="cursor:default; border:1px solid #fcd34d;">
-        <b style="font-size:14px;">🖌️ الخطوط والألوان المتقدمة</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          <div class="form-group"><label>نمط الخط</label><select id="lkFont" class="form-control">${fontOpts}</select></div>
-          <div class="form-group"><label>لون الخط العام</label><input type="color" id="lkText" class="form-control" value="${u.textColor || '#1f2937'}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>الشريط العلوي (بداية)</label><input type="color" id="lkH1" class="form-control" value="${hc[0]}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>الشريط العلوي (وسط)</label><input type="color" id="lkH2" class="form-control" value="${hc[1]}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>الشريط العلوي (نهاية)</label><input type="color" id="lkH3" class="form-control" value="${hc[2]}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>لون الشريط السفلي</label><input type="color" id="lkNav" class="form-control" value="${u.navBg || '#ffffff'}" style="height:38px; padding:2px;"></div>
-        </div>
-        <div style="display:flex; gap:6px; margin-top:4px;">
-          <button class="btn btn-blue" style="flex:1; font-size:12px;" onclick="document.getElementById('bgFile').click()">🖼️ صورة خلفية من المعرض</button>
-          <button class="btn btn-gray" style="font-size:12px;" onclick="clearBgImage()">إزالة الصورة</button>
-        </div>
-        <input type="file" id="bgFile" accept="image/*" style="display:none;" onchange="onBgImage(this)">
-        <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="saveLookUI()">💾 حفظ الخطوط والألوان</button>
-      </div>`;
-  }
-
-  window.saveLookUI = function () {
-    const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-    state.ui = Object.assign({}, state.ui, {
-      fontStyle: v('lkFont') || 'normal',
-      textColor: v('lkText') || '',
-      headerColors: [v('lkH1') || '#F26522', v('lkH2') || '#F2B21B', v('lkH3') || '#0B2A4A'],
-      navBg: v('lkNav') || '#ffffff'
-    });
-    save();
-    render();
-    alert('تم حفظ الخطوط والألوان.');
-  };
-
-  window.onBgImage = function (input) {
-    const f = input.files && input.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = function (e) {
-      const img = new Image();
-      img.onload = function () {
-        const k = Math.min(1, 1000 / Math.max(img.width, img.height));
-        const w = Math.round(img.width * k), h = Math.round(img.height * k);
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        state.ui = Object.assign({}, state.ui, { bgImage: c.toDataURL('image/jpeg', 0.7) });
-        save();
-        render();
-        alert('تم تعيين صورة الخلفية.');
-      };
-      img.src = e.target.result;
-    };
-    r.readAsDataURL(f);
-  };
-  window.clearBgImage = function () {
-    state.ui = Object.assign({}, state.ui, { bgImage: '' });
-    save();
-    render();
-  };
-
-  injectUICard = function () {
-    const area = document.getElementById('mainContent');
-    ['uiCard', 'uiSizeCard', 'uiStyleCard', 'uiSearchCard', 'uiAdvCard', 'uiMethodsCard', 'uiLookCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-    if (!area || currentTab !== 'reports' || searchBoxEl.value.trim()) return;
-    area.insertAdjacentHTML('afterbegin', buildUICard() + buildSizeCard2() + buildStyleCard2() + buildSearchCard() + buildAdvCard() + buildLookCard() + buildMethodsCard());
-    removeImportSection();
-  };
-
-  applyUIExtras();
-  applySizes();
-
-  /* ===== الدفعة التاسعة: إزالة حذف الكل، ألوان الصنف/الديون/الإيجار، خط الهاتف ===== */
-  const PHONE_FONTS = {
-    system: 'system-ui, -apple-system, sans-serif',
-    cairo: "'Cairo', sans-serif",
-    tajawal: "'Tajawal', sans-serif",
-    almarai: "'Almarai', sans-serif",
-    amiri: "'Amiri', serif",
-    mono: 'monospace'
-  };
-  const PHONE_FONT_LABELS = { system: 'الخط الافتراضي', cairo: 'القاهرة (Cairo)', tajawal: 'تجوال (Tajawal)', almarai: 'المرعي (Almarai)', amiri: 'أميري (Amiri)', mono: 'برمجي ثابت' };
-
-  const phStyle = document.createElement('style');
-  phStyle.textContent = `.t-phone { font-family: var(--ph-font, inherit) !important; font-size: var(--ph-size, 11px) !important; }`;
-  document.head.appendChild(phStyle);
-
-  function setPhoneVars() {
-    const u = state.ui || {};
-    const root = document.documentElement;
-    root.style.setProperty('--ph-font', PHONE_FONTS[u.phoneFont] || PHONE_FONTS.system);
-    root.style.setProperty('--ph-size', (Number(u.phoneSize) || 11) + 'px');
-  }
-  const _applyUI3 = applyUIExtras;
-  applyUIExtras = function () { _applyUI3(); setPhoneVars(); };
-
-  function applyCatThemes(area) {
-    const ct = state.catTheme || {};
-    const apply = (card, t) => {
-      if (!t) return;
-      if (t.bg && t.bg !== '#ffffff') card.style.background = t.bg;
-      if (t.tx && t.tx !== '#111827') card.style.color = t.tx;
-    };
-    const idOf = c => { const m = (c.getAttribute('onclick') || '').match(/\((\d+)\)/); return m ? Number(m[1]) : null; };
-    const secTh = state.sectionTheme || {};
-    area.querySelectorAll('[onclick^="openItemModal("]').forEach(card => {
-      if (!card.classList.contains('card')) return;
-      const it = state.items.find(x => x.id === idOf(card));
-      if (it && ct.items && !secTh[it.section]) apply(card, ct.items);
-    });
-    area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
-      if (!card.classList.contains('card')) return;
-      const d = state.debts.find(x => x.id === idOf(card));
-      if (d && ct.debts && !(d.cardBg && d.cardBg !== '#ffffff')) apply(card, ct.debts);
-    });
-    area.querySelectorAll('[onclick^="openRentDetailModal("]').forEach(card => {
-      if (!card.classList.contains('card')) return;
-      const r = state.rents.find(x => x.id === idOf(card));
-      if (r && ct.rents && !(r.cardColor && r.cardColor !== '#ffffff')) apply(card, ct.rents);
-    });
-  }
-
-  const _tagStyles4 = tagStyles;
-  tagStyles = function (area, q) {
-    _tagStyles4(area, q);
-    if (!q) {
-      area.querySelectorAll('[onclick^="openDebtDetail("] span[style*="font-size:11px"]').forEach(el => el.classList.add('t-phone'));
-    }
-    applyCatThemes(area);
-  };
-
-  function buildAdvCard() {
-    const A = altCfg();
-    const ct = state.catTheme || {};
-    const cats = [['items', 'الصنف'], ['debts', 'الديون'], ['rents', 'الإيجار']];
-    const rows = cats.map(([k, label]) => {
-      const t = ct[k] || {};
-      return `<div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
-        <span style="flex:1; font-size:12px; font-weight:bold;">${label}</span>
-        <span style="font-size:10px;">خلفية</span>
-        <input type="color" data-cat-bg="${k}" value="${t.bg || '#ffffff'}" style="width:44px; height:30px; padding:1px;">
-        <span style="font-size:10px;">خط</span>
-        <input type="color" data-cat-tx="${k}" value="${t.tx || '#111827'}" style="width:44px; height:30px; padding:1px;">
-      </div>`;
-    }).join('');
-    return `
-      <div id="uiAdvCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">🎨 ألوان متقدمة</b>
-        <div style="font-size:12px; font-weight:bold; margin-top:8px;">العمليات بالتبادل (لونان تختارهما)</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-          <div class="form-group"><label>اللون الأول (خلفية)</label><input type="color" id="altA" class="form-control" value="${A.a}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>اللون الثاني (خلفية)</label><input type="color" id="altB" class="form-control" value="${A.b}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>خط اللون الأول</label><input type="color" id="altTA" class="form-control" value="${A.ta}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>خط اللون الثاني</label><input type="color" id="altTB" class="form-control" value="${A.tb}" style="height:38px; padding:2px;"></div>
-        </div>
-        <div style="font-size:12px; font-weight:bold; margin-top:8px;">ألوان البطاقات (الصنف، الديون، الإيجار)</div>
-        ${rows}
-        <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="saveAdvUI()">💾 حفظ الألوان المتقدمة</button>
-      </div>`;
-  }
-
-  window.saveAdvUI = function () {
-    const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-    state.ui.alt = { a: v('altA'), b: v('altB'), ta: v('altTA'), tb: v('altTB') };
-    const ct = {};
-    ['items', 'debts', 'rents'].forEach(k => {
-      const bg = document.querySelector(`[data-cat-bg="${k}"]`);
-      const tx = document.querySelector(`[data-cat-tx="${k}"]`);
-      ct[k] = { bg: bg ? bg.value : '#ffffff', tx: tx ? tx.value : '#111827' };
-    });
-    state.catTheme = ct;
-    save();
-    render();
-    alert('تم حفظ الألوان المتقدمة.');
-  };
-
-  function buildLookCard() {
-    const u = state.ui || {};
-    const hc = u.headerColors || [u.accentColor || '#F26522', '#F2B21B', u.mainColor || '#0B2A4A'];
-    const fontOpts = Object.keys(FONT_LABELS).map(k => `<option value="${k}" ${k === (u.fontStyle || 'normal') ? 'selected' : ''}>${FONT_LABELS[k]}</option>`).join('');
-    const phOpts = Object.keys(PHONE_FONT_LABELS).map(k => `<option value="${k}" ${k === (u.phoneFont || 'system') ? 'selected' : ''}>${PHONE_FONT_LABELS[k]}</option>`).join('');
-    return `
-      <div id="uiLookCard" class="card" style="cursor:default; border:1px solid #fcd34d;">
-        <b style="font-size:14px;">🖌️ الخطوط والألوان المتقدمة</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-          <div class="form-group"><label>نمط الخط</label><select id="lkFont" class="form-control">${fontOpts}</select></div>
-          <div class="form-group"><label>لون الخط العام</label><input type="color" id="lkText" class="form-control" value="${u.textColor || '#1f2937'}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>خط الهاتف</label><select id="lkPhFont" class="form-control">${phOpts}</select></div>
-          <div class="form-group"><label>حجم الهاتف</label><input type="number" id="lkPhSize" class="form-control" min="8" max="22" value="${u.phoneSize || 11}"></div>
-          <div class="form-group"><label>الشريط العلوي (بداية)</label><input type="color" id="lkH1" class="form-control" value="${hc[0]}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>الشريط العلوي (وسط)</label><input type="color" id="lkH2" class="form-control" value="${hc[1]}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>الشريط العلوي (نهاية)</label><input type="color" id="lkH3" class="form-control" value="${hc[2]}" style="height:38px; padding:2px;"></div>
-          <div class="form-group"><label>لون الشريط السفلي</label><input type="color" id="lkNav" class="form-control" value="${u.navBg || '#ffffff'}" style="height:38px; padding:2px;"></div>
-        </div>
-        <div style="display:flex; gap:6px; margin-top:4px;">
-          <button class="btn btn-blue" style="flex:1; font-size:12px;" onclick="document.getElementById('bgFile').click()">🖼️ صورة خلفية من المعرض</button>
-          <button class="btn btn-gray" style="font-size:12px;" onclick="clearBgImage()">إزالة الصورة</button>
-        </div>
-        <input type="file" id="bgFile" accept="image/*" style="display:none;" onchange="onBgImage(this)">
-        <button class="btn btn-green" style="width:100%; margin-top:8px;" onclick="saveLookUI()">💾 حفظ الخطوط والألوان</button>
-      </div>`;
-  }
-
-  window.saveLookUI = function () {
-    const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
-    state.ui = Object.assign({}, state.ui, {
-      fontStyle: v('lkFont') || 'normal',
-      textColor: v('lkText') || '',
-      phoneFont: v('lkPhFont') || 'system',
-      phoneSize: parseInt(v('lkPhSize'), 10) || 11,
-      headerColors: [v('lkH1') || '#F26522', v('lkH2') || '#F2B21B', v('lkH3') || '#0B2A4A'],
-      navBg: v('lkNav') || '#ffffff'
-    });
-    save();
-    render();
-    alert('تم حفظ الخطوط والألوان.');
-  };
-
-  function removeClearDebtsBtn() {
-    document.querySelectorAll('button[onclick="smartClearAllDebts()"]').forEach(b => b.remove());
-  }
-
-  injectUICard = function () {
-    const area = document.getElementById('mainContent');
-    ['uiCard', 'uiSizeCard', 'uiStyleCard', 'uiSearchCard', 'uiAdvCard', 'uiMethodsCard', 'uiLookCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-    if (!area || currentTab !== 'reports' || searchBoxEl.value.trim()) return;
-    area.insertAdjacentHTML('afterbegin', buildUICard() + buildSizeCard2() + buildStyleCard2() + buildSearchCard() + buildAdvCard() + buildLookCard() + buildMethodsCard());
-    removeImportSection();
-    removeClearDebtsBtn();
-  };
-
-  applyUIExtras();
-  applySizes();
-
-  const _render = render;
+  const _rMain = render;
   render = function () {
-    _render();
+    _rMain();
     injectPanel();
     injectUICard();
   };
-
   render();
 })();
 </script>
-
 </body>
 </html>
