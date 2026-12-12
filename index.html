@@ -33,7 +33,7 @@
     --unreceived-color: #fef08a;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--app-font-family); -webkit-tap-highlight-color: transparent; }
-  body { background-color: #F4F6F8; color: var(--text-color); font-size: var(--app-font-size); padding-bottom: 84px; }
+  body { background-color: #F4F6F8; color: var(--text-color); font-size: var(--app-font-size); padding-bottom: 84px; background-size: cover; background-position: center; background-attachment: fixed; }
   
   .header { background: var(--primary-gradient); color: white; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
   .header h1 { font-size: calc(var(--app-font-size) + 2px); font-weight: bold; }
@@ -112,21 +112,9 @@
   .detail-toolbar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
   .rent-live-calc-box { background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
   .edit-equip-row-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
-
-  .rent-toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 8px 10px; margin-bottom: 10px; }
-  .rent-filter-select { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; background: #f8fafc; color: #0f172a; outline: none; }
-  .rent-status-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
-  .rent-chip-active { background: #dbeafe; color: #1e40af; }
-  .rent-chip-overdue { background: #fef3c7; color: #92400e; }
-  .rent-chip-returned { background: #d1fae5; color: #065f46; }
-  .rent-meta-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 7px; background: #f1f5f9; color: #334155; margin-top: 4px; }
-  .rent-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-  .rent-summary-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px; text-align: center; }
-  .rent-summary-val { font-size: 13px; font-weight: 800; color: #0f766e; display: block; margin-top: 2px; }
-  .rent-summary-lbl { font-size: 10px; color: #64748b; font-weight: 700; }
-  .rent-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0; }
-  .rent-partial-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
-
+  .rent-summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 14px; padding: 8px; margin-bottom: 10px; text-align: center; }
+  .rent-summary-cell span { display: block; font-size: 10px; color: #0f766e; }
+  .rent-summary-cell b { display: block; font-size: 12px; color: #115e59; margin-top: 2px; }
 
   @media print {
     body * { visibility: hidden !important; }
@@ -336,7 +324,7 @@
       <div style="background:#f9fafb; padding:10px; border-radius:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <h3 id="ddCustomerName" style="font-size:16px; font-weight:bold;"></h3>
-          <p id="ddCustomerPhone" style="font-size:12px; color:#6b7280;"></p>
+          <p id="ddCustomerPhone" class="phone-txt" style="font-size:12px; color:#6b7280;"></p>
         </div>
       </div>
 
@@ -416,9 +404,9 @@
       <div class="modal-title">تسجيل إيجار معدة جديد</div>
       <div class="form-group"><label>اسم المستأجر</label><input type="text" id="rCustomer" class="form-control" placeholder="اسم العميل"></div>
       <div class="form-group"><label>رقم الهاتف</label><input type="tel" id="rPhone" class="form-control" placeholder="077..."></div>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; align-items:flex-end;">
         <div class="form-group" style="flex:1;"><label>تاريخ البدء (تاريخ الأخذ)</label><input type="date" id="rStartDate" class="form-control" onchange="onRentStartDateChange()"></div>
-        <div class="form-group" style="width:105px;"><label>عدد الأيام</label><input type="number" id="rDays" class="form-control" value="1" min="1" oninput="renderDraftRentItems()"></div>
+        <div class="form-group" style="width:110px;"><label>عدد الأيام (تلقائي)</label><input type="number" id="rDays" class="form-control" value="1" min="1" oninput="onRentDaysManualInput()"></div>
       </div>
 
       <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:10px; margin-bottom:10px;">
@@ -476,9 +464,9 @@
 
       <div class="form-group"><label>اسم المستأجر</label><input type="text" id="rdCustomer" class="form-control"></div>
       <div class="form-group"><label>رقم الهاتف</label><input type="text" id="rdPhone" class="form-control"></div>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; align-items:flex-end;">
         <div class="form-group" style="flex:1;"><label>تاريخ البدء</label><input type="date" id="rdStartDate" class="form-control" onchange="onRdDateChange()"></div>
-        <div class="form-group" style="width:105px;"><label>عدد الأيام</label><input type="number" id="rdDays" class="form-control" min="1" oninput="recalcRentDetailLive()"></div>
+        <div class="form-group" style="width:110px;"><label>عدد الأيام (تلقائي)</label><input type="number" id="rdDays" class="form-control" min="1" oninput="recalcRentDetailLive()"></div>
       </div>
 
       <div style="margin-bottom:10px;">
@@ -529,25 +517,14 @@
     <div class="modal-box">
       <div class="modal-title">استلام معدات</div>
       <input type="hidden" id="retRentId">
-      <div style="background:#f9fafb; padding:12px; border-radius:12px; margin-bottom:10px; text-align:center;">
+      <div style="background:#f9fafb; padding:12px; border-radius:12px; margin-bottom:12px; text-align:center;">
         <h3 id="retEquipName" style="font-size:15px; font-weight:bold;"></h3>
         <p id="retDetails" style="font-size:12px; color:#6b7280; margin-top:4px;"></p>
         <h2 id="retTotalDue" style="font-size:22px; color:#0d9488; font-weight:bold; margin-top:8px;">0 د.ع</h2>
       </div>
-
-      <div class="rent-partial-box">
-        <div style="font-size:12px; font-weight:800; color:#92400e; margin-bottom:6px;">📦 استلام جزئي لبعض القطع (اختياري):</div>
-        <div id="retPartialLinesBox"></div>
-        <div class="form-group" style="margin-top:8px; margin-bottom:0;">
-          <label style="font-size:11px;">ملاحظة الاستلام</label>
-          <input type="text" id="retNoteInput" class="form-control" style="padding:7px; font-size:12px;" placeholder="مثال: تم فحص المعدات / استلام 3 قطع...">
-        </div>
-      </div>
-
       <div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="btn btn-amber" id="retPartialBtn" style="display:none;" onclick="finishPartialReturnRent()">📦 تأكيد استلام القطع المحددة فقط</button>
-        <button class="btn btn-blue" onclick="finishReturnRent('account')">استلام الكل على الحساب (تسجيل دين)</button>
-        <button class="btn btn-green" onclick="finishReturnRent('cash')">استلام الكل وتحصيل نقداً</button>
+        <button class="btn btn-blue" onclick="finishReturnRent('account')">استلام على الحساب (تسجيل دين)</button>
+        <button class="btn btn-green" onclick="finishReturnRent('cash')">استلام وتحصيل نقداً</button>
         <button class="btn btn-gray" onclick="closeModal('returnRentModal')">إغلاق</button>
       </div>
     </div>
@@ -626,6 +603,12 @@
 
   const DEFAULT_DRIVE_EMAIL = 'lly781061@gmail.com';
   const SYNC_TS_KEY = 'sunbula_cloud_updated_at';
+
+  function formatMoneyIQD(val) {
+    const num = Number(val);
+    if (!isFinite(num)) return '0';
+    return Math.round(num).toLocaleString('en-US');
+  }
 
   function formatTime12HourFromDate(dateObj = new Date()) {
     let h = dateObj.getHours();
@@ -846,6 +829,7 @@
   let lastTrackedCalendarDay = new Date().toISOString().slice(0, 10);
   let activeLogSectionFilter = '';
   let selectedLogIndices = new Set();
+  let rentModalManualDays = false;
 
   function getTodayLocalDateStr() {
     const now = new Date();
@@ -855,16 +839,43 @@
     return `${y}-${m}-${d}`;
   }
 
-  function calculateDaysFromStartDate(startDateStr) {
-    if (!startDateStr) return 1;
-    const parts = String(startDateStr).split('-');
-    if (parts.length !== 3) return 1;
-    const start = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    if (isNaN(start.getTime())) return 1;
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffCalendarDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+  function parseDateMidday(dateStr) {
+    if (!dateStr) return null;
+    const raw = String(dateStr).trim();
+    let y, m, d;
+    let match = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (match) {
+      y = Number(match[1]);
+      m = Number(match[2]);
+      d = Number(match[3]);
+    } else {
+      match = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (!match) return null;
+      d = Number(match[1]);
+      m = Number(match[2]);
+      y = Number(match[3]);
+    }
+    const dt = new Date(y, m - 1, d, 12, 0, 0);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+
+  function calculateDaysBetweenDates(startDateStr, endDateStr = null) {
+    const startDt = parseDateMidday(startDateStr);
+    if (!startDt) return 1;
+    let endDt;
+    if (endDateStr) {
+      endDt = parseDateMidday(endDateStr);
+    } else {
+      const now = new Date();
+      endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+    }
+    if (!endDt) return 1;
+    const diffCalendarDays = Math.round((endDt.getTime() - startDt.getTime()) / 86400000);
     return Math.max(1, diffCalendarDays + 1);
+  }
+
+  function calculateDaysFromStartDate(startDateStr) {
+    return calculateDaysBetweenDates(startDateStr, null);
   }
 
   function formatCleanEquipBaseName(equipNameStr) {
@@ -872,10 +883,11 @@
   }
 
   function getEffectiveRentDays(rentRecord) {
+    const refEndDate = rentRecord.status === 'returned' && rentRecord.returnDate ? rentRecord.returnDate : null;
     if (rentRecord.manualDaysOverride && rentRecord.manualDaysValue) {
       return Math.max(1, parseInt(rentRecord.manualDaysValue, 10) || 1);
     }
-    return calculateDaysFromStartDate(rentRecord.startDate);
+    return calculateDaysBetweenDates(rentRecord.startDate, refEndDate);
   }
 
   function normalizeRentLines(rentRecord) {
@@ -883,9 +895,11 @@
     if (Array.isArray(rentRecord.equipmentItems) && rentRecord.equipmentItems.length > 0) {
       return rentRecord.equipmentItems.map(it => {
         const cnt = Math.max(1, parseInt(it.count, 10) || 1);
-        const unitDaily = Number(it.dailyPrice || 0);
-        const itemPrice = Number(it.itemPrice || 0);
-        const lineDays = it.days ? Math.max(1, parseInt(it.days, 10) || baseDays) : baseDays;
+        const unitDaily = Math.max(0, Number(it.dailyPrice || 0));
+        const itemPrice = Math.max(0, Number(it.itemPrice || 0));
+        const lineDays = rentRecord.manualDaysOverride
+          ? (it.days ? Math.max(1, parseInt(it.days, 10) || baseDays) : baseDays)
+          : baseDays;
         return {
           name: formatCleanEquipBaseName(it.name) || 'معدة',
           count: cnt,
@@ -898,8 +912,8 @@
 
     const cnt = Math.max(1, parseInt(rentRecord.count, 10) || 1);
     const unitDaily = (typeof rentRecord.unitDailyPrice === 'number' && !isNaN(rentRecord.unitDailyPrice))
-      ? rentRecord.unitDailyPrice
-      : (Number(rentRecord.dailyPrice || 0) / cnt);
+      ? Math.max(0, rentRecord.unitDailyPrice)
+      : Math.max(0, Number(rentRecord.dailyPrice || 0) / cnt);
 
     const parts = String(rentRecord.equipName || 'معدة').split('،').map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) {
@@ -911,7 +925,7 @@
           name: pName,
           count: pCnt,
           dailyPrice: unitDaily,
-          itemPrice: Number(rentRecord.itemPrice || 0),
+          itemPrice: Math.max(0, Number(rentRecord.itemPrice || 0)),
           days: baseDays
         };
       });
@@ -921,7 +935,7 @@
       name: formatCleanEquipBaseName(rentRecord.equipName) || 'معدة',
       count: cnt,
       dailyPrice: unitDaily,
-      itemPrice: Number(rentRecord.itemPrice || 0),
+      itemPrice: Math.max(0, Number(rentRecord.itemPrice || 0)),
       days: baseDays
     }];
   }
@@ -931,8 +945,8 @@
     let dailyTotal = 0;
     let grandTotal = 0;
     const detailedLines = lines.map(ln => {
-      const lineDaily = ln.count * ln.dailyPrice;
-      const lineTotal = lineDaily * ln.days;
+      const lineDaily = Math.round(ln.count * ln.dailyPrice);
+      const lineTotal = Math.round(lineDaily * ln.days);
       dailyTotal += lineDaily;
       grandTotal += lineTotal;
       return {
@@ -946,25 +960,23 @@
 
   function renderRentCardBreakdownHtml(rentRecord, isReturned = false) {
     const { lines, grandTotal } = computeRentBreakdown(rentRecord);
-    const displayGrandTotal = (isReturned && typeof rentRecord.amount === 'number' && rentRecord.amount > 0 && lines.length === 1)
-      ? rentRecord.amount
-      : grandTotal;
+    const displayGrandTotal = grandTotal;
 
     const rowsHtml = lines.map(ln => {
       const eqObj = state.equipments.find(e => e.name === ln.name);
       const eqUnitPrice = ln.itemPrice || (eqObj ? Number(eqObj.itemPrice || 0) : 0);
-      const priceNote = eqUnitPrice > 0 ? ` | سعر القطعة: ${eqUnitPrice.toLocaleString()}` : '';
+      const priceNote = eqUnitPrice > 0 ? ` | سعر القطعة: ${formatMoneyIQD(eqUnitPrice)}` : '';
       return `
         <div class="rent-line-item">
           <div>
             <span><b>${ln.name}</b> × ${ln.count} (${ln.days} يوم)</span>
             <div class="rent-line-sub">
-              ${ln.count} × ${ln.dailyPrice.toLocaleString()}/يوم
-              <span class="rent-day-total-badge">مجموع اليوم: ${ln.lineDaily.toLocaleString()}</span>
+              ${ln.count} × ${formatMoneyIQD(ln.dailyPrice)}/يوم
+              <span class="rent-day-total-badge">مجموع اليوم: ${formatMoneyIQD(ln.lineDaily)}</span>
               × ${ln.days} يوم${priceNote}
             </div>
           </div>
-          <span class="rent-line-amount">${ln.lineTotal.toLocaleString()} د.ع</span>
+          <span class="rent-line-amount">${formatMoneyIQD(ln.lineTotal)} د.ع</span>
         </div>
       `;
     }).join('');
@@ -974,7 +986,7 @@
       <hr class="rent-sum-divider">
       <div class="rent-grand-total-row">
         <span>${isReturned ? 'المجموع المستلم:' : 'المجموع الكلي:'}</span>
-        <span>${displayGrandTotal.toLocaleString()} د.ع</span>
+        <span>${formatMoneyIQD(displayGrandTotal)} د.ع</span>
       </div>
     `;
   }
@@ -1050,7 +1062,7 @@
     const historyRows = (d.history || []).map(h => `
       <div class="pdf-row">
         <span>${h.type} (${formatHistoryDateTime12(h.date)})${h.note ? ' - ' + h.note : ''}</span>
-        <b>${h.amount > 0 ? '+' : ''}${h.amount.toLocaleString()} د.ع</b>
+        <b>${h.amount > 0 ? '+' : ''}${formatMoneyIQD(h.amount)} د.ع</b>
       </div>
     `).join('');
 
@@ -1067,16 +1079,13 @@
       </div>
       <div class="pdf-row"><span>اسم العميل:</span><b>${d.name}</b></div>
       <div class="pdf-row"><span>رقم الهاتف:</span><b>${d.phone || 'لا يوجد'}</b></div>
-      <div class="pdf-row"><span>الرصيد المتبقي:</span><b style="color:#b45309; font-size:14px;">${d.amount.toLocaleString()} د.ع</b></div>
+      <div class="pdf-row"><span>الرصيد المتبقي:</span><b style="color:#b45309; font-size:14px;">${formatMoneyIQD(d.amount)} د.ع</b></div>
       <div style="margin-top:8px; font-size:12px; font-weight:bold; color:#0B2A4A;">سجل الحركات:</div>
       <div style="margin-top:4px;">${historyRows || '<div style="font-size:11px; color:#6b7280;">لا توجد حركات مسجلة.</div>'}</div>
       ${photoHtml}
     `;
 
-    currentVoucherShareText = `${state.storeName} - كشف دين
-العميل: ${d.name}
-الهاتف: ${d.phone || 'لا يوجد'}
-المتبقي: ${d.amount.toLocaleString()} د.ع`;
+    currentVoucherShareText = `${state.storeName} - كشف دين\nالعميل: ${d.name}\nالهاتف: ${d.phone || 'لا يوجد'}\nالمتبقي: ${formatMoneyIQD(d.amount)} د.ع`;
     document.getElementById('pdfVoucherModal').classList.add('open');
   }
 
@@ -1088,8 +1097,8 @@
     const { lines, dailyTotal, grandTotal } = computeRentBreakdown(r);
     const linesHtml = lines.map(ln => `
       <div class="pdf-row">
-        <span>${ln.name} × ${ln.count} (مجموع اليوم: ${ln.lineDaily.toLocaleString()} × ${ln.days} يوم)</span>
-        <b>${ln.lineTotal.toLocaleString()} د.ع</b>
+        <span>${ln.name} × ${ln.count} (مجموع اليوم: ${formatMoneyIQD(ln.lineDaily)} × ${ln.days} يوم)</span>
+        <b>${formatMoneyIQD(ln.lineTotal)} د.ع</b>
       </div>
     `).join('');
 
@@ -1110,18 +1119,13 @@
       ${r.status === 'returned' ? `<div class="pdf-row"><span>وقت الاستلام:</span><b>${formatRentReturnDisplay(r)}</b></div>` : ''}
       <div style="margin-top:8px; font-size:12px; font-weight:bold; color:#0B2A4A;">تفاصيل المعدات:</div>
       ${linesHtml}
-      <div class="pdf-row"><span>الإيجار اليومي الإجمالي:</span><b>${dailyTotal.toLocaleString()} د.ع/يوم</b></div>
-      <div class="pdf-row"><span>المجموع الكلي:</span><b style="color:#0d9488; font-size:14px;">${grandTotal.toLocaleString()} د.ع</b></div>
+      <div class="pdf-row"><span>الإيجار اليومي الإجمالي:</span><b>${formatMoneyIQD(dailyTotal)} د.ع/يوم</b></div>
+      <div class="pdf-row"><span>المجموع الكلي:</span><b style="color:#0d9488; font-size:14px;">${formatMoneyIQD(grandTotal)} د.ع</b></div>
       ${r.note ? `<div class="pdf-row"><span>ملاحظات:</span><span>${r.note}</span></div>` : ''}
       ${photoHtml}
     `;
 
-    currentVoucherShareText = `${state.storeName} - سند إيجار
-المستأجر: ${r.customer}
-المعدات: ${r.equipName}
-${formatRentStartDisplay(r)}${r.status === 'returned' ? '
-' + formatRentReturnDisplay(r) : ''}
-المجموع الكلي: ${grandTotal.toLocaleString()} د.ع`;
+    currentVoucherShareText = `${state.storeName} - سند إيجار\nالمستأجر: ${r.customer}\nالمعدات: ${r.equipName}\n${formatRentStartDisplay(r)}${r.status === 'returned' ? '\n' + formatRentReturnDisplay(r) : ''}\nالمجموع الكلي: ${formatMoneyIQD(grandTotal)} د.ع`;
     document.getElementById('pdfVoucherModal').classList.add('open');
   }
 
@@ -1163,12 +1167,12 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
       record = state.items.find(x => x.id === id);
       if (!record) return;
       title = `صنف: ${record.name}`;
-      subtitle = `القسم: ${record.section} | السعر: ${record.price.toLocaleString()} د.ع | الكمية: ${record.qty}`;
+      subtitle = `القسم: ${record.section} | السعر: ${formatMoneyIQD(record.price)} د.ع | الكمية: ${record.qty}`;
     } else if (kind === 'debt') {
       record = state.debts.find(x => x.id === id);
       if (!record) return;
       title = `دين العميل: ${record.name}`;
-      subtitle = `المتبقي: ${record.amount.toLocaleString()} د.ع | الهاتف: ${record.phone || 'لا يوجد'}`;
+      subtitle = `المتبقي: ${formatMoneyIQD(record.amount)} د.ع | الهاتف: ${record.phone || 'لا يوجد'}`;
     } else if (kind === 'rent') {
       record = state.rents.find(x => x.id === id);
       if (!record) return;
@@ -2087,19 +2091,27 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const item = state.items.find(x => x.id === id);
     if (!item || item.qty <= 0) return alert('النفاد من المخزن');
     let cartItem = cart.find(x => x.id === id);
-    if (cartItem) cartItem.qty++;
-    else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+    if (cartItem) {
+      if (cartItem.qty >= item.qty) return alert('الكمية المطلوبة تتجاوز المتوفر في المخزن');
+      cartItem.qty++;
+    } else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
     render();
   }
   function checkoutCart() {
     if (cart.length === 0) return alert('السلة فارغة');
+    for (const ci of cart) {
+      const stItem = state.items.find(x => x.id === ci.id);
+      if (!stItem || stItem.qty < ci.qty) {
+        return alert(`الكمية المتوفرة للصنف "${ci.name}" غير كافية.`);
+      }
+    }
     let total = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
     cart.forEach(ci => {
       let storeItem = state.items.find(x => x.id === ci.id);
       if (storeItem) storeItem.qty -= ci.qty;
     });
-    logAction('البيع', `بيع أصناف بمبلغ ${total} د.ع`);
-    alert(`تم البيع بنجاح! الإجمالي: ${total.toLocaleString()} د.ع`);
+    logAction('البيع', `بيع أصناف بمبلغ ${formatMoneyIQD(total)} د.ع`);
+    alert(`تم البيع بنجاح! الإجمالي: ${formatMoneyIQD(total)} د.ع`);
     cart = []; save(); render();
   }
 
@@ -2211,7 +2223,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     document.getElementById('ddCustomerId').value = d.id;
     document.getElementById('ddCustomerName').innerText = d.name;
     document.getElementById('ddCustomerPhone').innerText = 'الهاتف: ' + (d.phone || 'لا يوجد');
-    document.getElementById('ddCustomerBalance').innerText = d.amount.toLocaleString() + ' د.ع';
+    document.getElementById('ddCustomerBalance').innerText = formatMoneyIQD(d.amount) + ' د.ع';
     document.getElementById('ddInputAmount').value = ''; document.getElementById('ddInputNote').value = '';
     document.getElementById('ddCameraInput').value = '';
     document.getElementById('ddGalleryInput').value = '';
@@ -2228,7 +2240,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     document.getElementById('ddHistoryList').innerHTML = (d.history || []).map((h, idx) => `
       <div class="history-item" style="${h.bgColor && h.bgColor !== '#ffffff' ? `background:${h.bgColor}; border:1px solid #cbd5e1;` : ''}" onclick="openEditHistory(${d.id}, ${idx})">
         <div><span>${h.amount > 0 ? '⬇' : '⬆'}</span> <b>${h.type}</b> <span style="color:var(--debt-date-color);">(${formatHistoryDateTime12(h.date)})</span>${h.note ? `<br><span style="color:#4b5563;">${h.note}</span>` : ''}</div>
-        <b style="color:${h.amount > 0 ? '#2563eb' : '#dc2626'};">${h.amount > 0 ? '+' : ''}${h.amount.toLocaleString()} د.ع</b>
+        <b style="color:${h.amount > 0 ? '#2563eb' : '#dc2626'};">${h.amount > 0 ? '+' : ''}${formatMoneyIQD(h.amount)} د.ع</b>
       </div>
     `).join('');
     document.getElementById('debtDetailModal').classList.add('open');
@@ -2292,28 +2304,16 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     save(); openDebtDetail(d.id); render();
   }
 
-  function loadEquipIntoForm(eqId) {
-    const eq = state.equipments.find(x => x.id === eqId);
-    if (!eq) return;
-    document.getElementById('newEqName').value = eq.name;
-    document.getElementById('newEqItemPrice').value = eq.itemPrice || 0;
-    document.getElementById('newEqPrice').value = eq.price || 0;
-    document.getElementById('newEqTotal').value = eq.total || 1;
-  }
-
   function openEquipManage() {
-    document.getElementById('equipManageList').innerHTML = state.equipments.map(eq => {
-      const avail = getEquipmentAvailableCount(eq);
-      return `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#f9fafb; padding:8px; border-radius:10px; margin-bottom:6px; font-size:13px;">
-        <div style="flex:1;">
-          <b>${eq.name}</b> <span style="font-size:11px; color:#0f766e; font-weight:700;">(متوفر: ${avail} / ${eq.total})</span><br>
-          <span style="color:#6b7280; font-size:11px;">سعر المعدة: ${Number(eq.itemPrice || 0).toLocaleString()} د.ع | الإيجار: ${Number(eq.price || 0).toLocaleString()} د.ع/يوم</span>
+    document.getElementById('equipManageList').innerHTML = state.equipments.map(eq => `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#f9fafb; padding:8px; border-radius:10px; margin-bottom:6px; font-size:13px;">
+        <div>
+          <b>${eq.name}</b><br>
+          <span style="color:#6b7280; font-size:11px;">العدد: ${eq.total} | سعر المعدة: ${formatMoneyIQD(eq.itemPrice || 0)} د.ع | الإيجار: ${formatMoneyIQD(eq.price)} د.ع/يوم</span>
         </div>
-        <button class="btn btn-blue" style="padding:4px 8px; font-size:10px;" onclick="loadEquipIntoForm(${eq.id})">تعديل</button>
-        <button class="btn btn-red" style="padding:4px 8px; font-size:10px;" onclick="state.equipments=state.equipments.filter(x=>x.id!==${eq.id});save();openEquipManage();render();">حذف</button>
+        <button class="btn btn-red" style="padding:4px 8px; font-size:10px;" onclick="state.equipments=state.equipments.filter(x=>x.id!==${eq.id});save();openEquipManage()">حذف</button>
       </div>
-    `}).join('');
+    `).join('');
     document.getElementById('equipManageModal').classList.add('open');
   }
   function addNewEquipment() {
@@ -2340,9 +2340,11 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   function openRentModal() {
     pendingRentPhoto = '';
     draftRentItems = [];
-    document.getElementById('rEquipSelect').innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${eq.name} (معدة: ${Number(eq.itemPrice || 0).toLocaleString()} | إيجار: ${eq.price.toLocaleString()})</option>`).join('');
-    document.getElementById('rStartDate').value = getTodayLocalDateStr();
-    document.getElementById('rDays').value = '1';
+    rentModalManualDays = false;
+    const todayStr = getTodayLocalDateStr();
+    document.getElementById('rEquipSelect').innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${eq.name} (معدة: ${formatMoneyIQD(eq.itemPrice || 0)} | إيجار: ${formatMoneyIQD(eq.price)})</option>`).join('');
+    document.getElementById('rStartDate').value = todayStr;
+    document.getElementById('rDays').value = String(calculateDaysFromStartDate(todayStr));
     document.getElementById('rCustomer').value = '';
     document.getElementById('rPhone').value = '';
     document.getElementById('rCount').value = '1';
@@ -2358,8 +2360,20 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   }
 
   function onRentStartDateChange() {
-    const startVal = document.getElementById('rStartDate').value;
-    document.getElementById('rDays').value = calculateDaysFromStartDate(startVal);
+    rentModalManualDays = false;
+    const startVal = document.getElementById('rStartDate').value || getTodayLocalDateStr();
+    const days = calculateDaysFromStartDate(startVal);
+    document.getElementById('rDays').value = String(days);
+    draftRentItems = draftRentItems.map(it => ({ ...it, days }));
+    renderDraftRentItems();
+  }
+
+  function onRentDaysManualInput() {
+    const startVal = document.getElementById('rStartDate').value || getTodayLocalDateStr();
+    const autoDays = calculateDaysFromStartDate(startVal);
+    const curDays = Math.max(1, parseInt(document.getElementById('rDays').value, 10) || 1);
+    rentModalManualDays = (curDays !== autoDays);
+    draftRentItems = draftRentItems.map(it => ({ ...it, days: curDays }));
     renderDraftRentItems();
   }
 
@@ -2377,8 +2391,8 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     if (!select || !select.options.length) return;
     const eq = state.equipments.find(x => String(x.id) === String(select.value));
     const name = eq ? eq.name : select.options[select.selectedIndex].text.split(' (')[0];
-    const itemPrice = parseFloat(document.getElementById('rItemPrice').value) || 0;
-    const dailyPrice = parseFloat(document.getElementById('rDailyPrice').value) || 0;
+    const itemPrice = Math.max(0, parseFloat(document.getElementById('rItemPrice').value) || 0);
+    const dailyPrice = Math.max(0, parseFloat(document.getElementById('rDailyPrice').value) || 0);
     const count = Math.max(1, parseInt(document.getElementById('rCount').value) || 1);
     const days = Math.max(1, parseInt(document.getElementById('rDays').value) || 1);
 
@@ -2403,30 +2417,32 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const totalsBox = document.getElementById('draftRentTotalsBox');
     if (!box || !totalsBox) return;
 
-    const defaultDays = Math.max(1, parseInt(document.getElementById('rDays') ? document.getElementById('rDays').value : '1', 10) || 1);
+    const startVal = document.getElementById('rStartDate') ? document.getElementById('rStartDate').value : getTodayLocalDateStr();
+    const autoDays = calculateDaysFromStartDate(startVal);
+    const defaultDays = Math.max(1, parseInt(document.getElementById('rDays') ? document.getElementById('rDays').value : String(autoDays), 10) || autoDays);
 
-    let itemsToCalc = draftRentItems.map(it => ({ ...it, days: it.days || defaultDays }));
+    let itemsToCalc = draftRentItems.map(it => ({ ...it, days: defaultDays }));
     if (!itemsToCalc.length) {
       const select = document.getElementById('rEquipSelect');
       if (select && select.options.length) {
         const eq = state.equipments.find(x => String(x.id) === String(select.value));
         const name = eq ? eq.name : select.options[select.selectedIndex].text.split(' (')[0];
-        const itemPrice = parseFloat(document.getElementById('rItemPrice').value) || 0;
-        const dailyPrice = parseFloat(document.getElementById('rDailyPrice').value) || 0;
+        const itemPrice = Math.max(0, parseFloat(document.getElementById('rItemPrice').value) || 0);
+        const dailyPrice = Math.max(0, parseFloat(document.getElementById('rDailyPrice').value) || 0);
         const count = Math.max(1, parseInt(document.getElementById('rCount').value) || 1);
         itemsToCalc.push({ name, count, itemPrice, dailyPrice, days: defaultDays });
       }
-      box.innerHTML = `<div style="font-size:11px; color:#6b7280;">أضف عدة معدات (دارب، سكلة، قفص سكلة، همر، دريل، كسار...) ليُحسب مجموع المعدة في اليوم ثم المجموع الكلي.</div>`;
+      box.innerHTML = `<div style="font-size:11px; color:#6b7280;">أضف عدة معدات (دراب، سكلة، قفص سكلة، همر، دريل، كسار...) ليُحسب مجموع المعدة في اليوم ثم المجموع الكلي.</div>`;
     } else {
       box.innerHTML = draftRentItems.map((it, idx) => {
-        const lnDays = it.days || defaultDays;
-        const lineDaily = it.dailyPrice * it.count;
-        const lineTotal = lineDaily * lnDays;
+        const lnDays = defaultDays;
+        const lineDaily = Math.round(it.dailyPrice * it.count);
+        const lineTotal = Math.round(lineDaily * lnDays);
         return `
           <div class="draft-equip-row">
             <div>
               <b>${it.name}</b> × ${it.count} (${lnDays} يوم)<br>
-              <span style="color:#4b5563;">مجموع اليوم: <b>${lineDaily.toLocaleString()} د.ع</b> | المجموع الكلي: <b>${lineTotal.toLocaleString()} د.ع</b></span>
+              <span style="color:#4b5563;">مجموع اليوم: <b>${formatMoneyIQD(lineDaily)} د.ع</b> | المجموع الكلي: <b>${formatMoneyIQD(lineTotal)} د.ع</b></span>
             </div>
             <button type="button" class="btn btn-red" style="padding:3px 8px; font-size:11px;" onclick="removeDraftRentItem(${idx})">حذف</button>
           </div>
@@ -2434,9 +2450,9 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
       }).join('');
     }
 
-    const sumDailyRent = itemsToCalc.reduce((s, it) => s + (it.dailyPrice * it.count), 0);
-    const sumPeriodRent = itemsToCalc.reduce((s, it) => s + (it.dailyPrice * it.count * (it.days || defaultDays)), 0);
-    totalsBox.innerHTML = `إيجار اليوم: ${sumDailyRent.toLocaleString()} د.ع | المجموع الكلي: ${sumPeriodRent.toLocaleString()} د.ع`;
+    const sumDailyRent = itemsToCalc.reduce((s, it) => s + Math.round(it.dailyPrice * it.count), 0);
+    const sumPeriodRent = itemsToCalc.reduce((s, it) => s + Math.round(it.dailyPrice * it.count * defaultDays), 0);
+    totalsBox.innerHTML = `إيجار اليوم: ${formatMoneyIQD(sumDailyRent)} د.ع | المجموع الكلي (${defaultDays} يوم): ${formatMoneyIQD(sumPeriodRent)} د.ع`;
   }
 
   function saveRent() {
@@ -2447,15 +2463,15 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const startTimeVal = formatTime12HourFromDate(new Date());
     const autoDays = calculateDaysFromStartDate(startDateVal);
     const inputDays = Math.max(1, parseInt(document.getElementById('rDays').value, 10) || autoDays);
-    const isCustomDays = inputDays !== autoDays;
+    const isCustomDays = rentModalManualDays || (inputDays !== autoDays);
 
-    let itemsList = draftRentItems.map(it => ({ ...it, days: it.days || inputDays }));
+    let itemsList = draftRentItems.map(it => ({ ...it, days: inputDays }));
     if (!itemsList.length) {
       const select = document.getElementById('rEquipSelect');
       const eq = state.equipments.find(x => String(x.id) === String(select.value));
       const name = eq ? eq.name : select.options[select.selectedIndex].text.split(' (')[0];
-      const itemPrice = parseFloat(document.getElementById('rItemPrice').value) || 0;
-      const dailyPrice = parseFloat(document.getElementById('rDailyPrice').value) || 0;
+      const itemPrice = Math.max(0, parseFloat(document.getElementById('rItemPrice').value) || 0);
+      const dailyPrice = Math.max(0, parseFloat(document.getElementById('rDailyPrice').value) || 0);
       const count = Math.max(1, parseInt(document.getElementById('rCount').value) || 1);
       itemsList.push({ equipId: select.value, name, count, itemPrice, dailyPrice, days: inputDays });
     }
@@ -2463,9 +2479,9 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const equipSummary = itemsList.map(it => `${it.name}${it.count > 1 ? ' × ' + it.count : ''}`).join('، ');
     const totalCount = itemsList.reduce((s, it) => s + it.count, 0);
     const totalItemPrice = itemsList.reduce((s, it) => s + (it.itemPrice * it.count), 0);
-    const totalDailyPrice = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count), 0);
+    const totalDailyPrice = itemsList.reduce((s, it) => s + Math.round(it.dailyPrice * it.count), 0);
     const unitDaily = itemsList.length === 1 ? itemsList[0].dailyPrice : (totalCount > 0 ? totalDailyPrice / totalCount : totalDailyPrice);
-    const totalCalculatedAmount = itemsList.reduce((s, it) => s + (it.dailyPrice * it.count * (it.days || inputDays)), 0);
+    const totalCalculatedAmount = itemsList.reduce((s, it) => s + Math.round(it.dailyPrice * it.count * inputDays), 0);
     const note = document.getElementById('rNote').value.trim();
 
     state.rents.unshift({
@@ -2494,7 +2510,8 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
 
     draftRentItems = [];
     pendingRentPhoto = '';
-    logAction('الإيجار', `تأجير ${equipSummary} للمستأجر ${customer} (${startTimeVal}) بمجموع كلي ${totalCalculatedAmount.toLocaleString()} د.ع`);
+    rentModalManualDays = false;
+    logAction('الإيجار', `تأجير ${equipSummary} للمستأجر ${customer} (${startTimeVal}) بمجموع كلي ${formatMoneyIQD(totalCalculatedAmount)} د.ع`);
     save(); closeModal('rentModal'); render();
   }
 
@@ -2512,16 +2529,16 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const eqName = eq ? eq.name : (sel.selectedOptions[0] ? sel.selectedOptions[0].text.split(' (')[0] : 'معدة');
     const newDate = document.getElementById('rdNewEquipDate').value || document.getElementById('rdStartDate').value || getTodayLocalDateStr();
     const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value) || 1);
-    const newItemPrice = parseFloat(document.getElementById('rdNewItemPrice').value) || 0;
-    const newDailyPrice = parseFloat(document.getElementById('rdNewDailyPrice').value) || 0;
-    const lineDays = calculateDaysFromStartDate(newDate);
+    const newItemPrice = Math.max(0, parseFloat(document.getElementById('rdNewItemPrice').value) || 0);
+    const newDailyPrice = Math.max(0, parseFloat(document.getElementById('rdNewDailyPrice').value) || 0);
+    const activeDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || calculateDaysFromStartDate(newDate));
 
     editingRentLines.push({
       name: eqName,
       count: newCount,
       itemPrice: newItemPrice,
       dailyPrice: newDailyPrice,
-      days: lineDays
+      days: activeDays
     });
     renderRdLinesEditorAndCalc();
   }
@@ -2537,10 +2554,10 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const newDate = document.getElementById('rdNewEquipDate').value || getTodayLocalDateStr();
     const newTime = formatTime12HourFromDate(new Date());
     const newCount = Math.max(1, parseInt(document.getElementById('rdNewEquipCount').value) || 1);
-    const newItemPrice = parseFloat(document.getElementById('rdNewItemPrice').value) || 0;
-    const newDailyPrice = parseFloat(document.getElementById('rdNewDailyPrice').value) || 0;
+    const newItemPrice = Math.max(0, parseFloat(document.getElementById('rdNewItemPrice').value) || 0);
+    const newDailyPrice = Math.max(0, parseFloat(document.getElementById('rdNewDailyPrice').value) || 0);
     const newDays = calculateDaysFromStartDate(newDate);
-    const lineDaily = newDailyPrice * newCount;
+    const lineDaily = Math.round(newDailyPrice * newCount);
 
     state.rents.unshift({
       id: Date.now(),
@@ -2552,7 +2569,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
       manualDaysOverride: false,
       manualDaysValue: null,
       itemPrice: newItemPrice * newCount,
-      amount: lineDaily * newDays,
+      amount: Math.round(lineDaily * newDays),
       dailyPrice: lineDaily,
       unitDailyPrice: newDailyPrice,
       phone: parentRent.phone || 'لا يوجد',
@@ -2575,8 +2592,12 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
 
   function onRdDateChange() {
     const newDate = document.getElementById('rdStartDate').value;
-    const autoDays = calculateDaysFromStartDate(newDate);
-    document.getElementById('rdDays').value = autoDays;
+    const id = parseInt(document.getElementById('rdRentId').value, 10);
+    const r = state.rents.find(x => x.id === id);
+    if (r) r.manualDaysOverride = false;
+    const refEnd = r && r.status === 'returned' && r.returnDate ? r.returnDate : null;
+    const autoDays = calculateDaysBetweenDates(newDate, refEnd);
+    document.getElementById('rdDays').value = String(autoDays);
     editingRentLines = editingRentLines.map(ln => ({ ...ln, days: autoDays }));
     renderRdLinesEditorAndCalc();
   }
@@ -2585,7 +2606,12 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     if (!editingRentLines[idx]) return;
     if (field === 'count') editingRentLines[idx].count = Math.max(1, parseInt(val, 10) || 1);
     else if (field === 'dailyPrice') editingRentLines[idx].dailyPrice = Math.max(0, parseFloat(val) || 0);
-    else if (field === 'days') editingRentLines[idx].days = Math.max(1, parseInt(val, 10) || 1);
+    else if (field === 'days') {
+      const dVal = Math.max(1, parseInt(val, 10) || 1);
+      editingRentLines = editingRentLines.map(ln => ({ ...ln, days: dVal }));
+      const rdDaysEl = document.getElementById('rdDays');
+      if (rdDaysEl) rdDaysEl.value = String(dVal);
+    }
     else if (field === 'itemPrice') editingRentLines[idx].itemPrice = Math.max(0, parseFloat(val) || 0);
     renderRdLinesEditorAndCalc(false);
   }
@@ -2600,16 +2626,17 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const editorBox = document.getElementById('rdEquipmentRowsEditor');
     const breakdownBox = document.getElementById('rdLinesBreakdownBox');
     const totalDisp = document.getElementById('rdLiveTotalDisplay');
+    const currentDaysVal = Math.max(1, parseInt(document.getElementById('rdDays') ? document.getElementById('rdDays').value : '1', 10) || 1);
 
     if (rebuildInputs && editorBox) {
       editorBox.innerHTML = editingRentLines.map((ln, idx) => {
-        const lineDaily = ln.count * ln.dailyPrice;
-        const lineTotal = lineDaily * ln.days;
+        const lineDaily = Math.round(ln.count * ln.dailyPrice);
+        const lineTotal = Math.round(lineDaily * currentDaysVal);
         return `
           <div class="edit-equip-row-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
               <b>${ln.name}</b>
-              <span style="font-size:11px; color:#0f766e; font-weight:bold;">اليوم: ${lineDaily.toLocaleString()} | الكلي: ${lineTotal.toLocaleString()} د.ع</span>
+              <span style="font-size:11px; color:#0f766e; font-weight:bold;">اليوم: ${formatMoneyIQD(lineDaily)} | الكلي: ${formatMoneyIQD(lineTotal)} د.ع</span>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
               <div style="flex:1;">
@@ -2622,9 +2649,9 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
               </div>
               <div style="width:70px;">
                 <label style="font-size:10px; color:#6b7280;">الأيام</label>
-                <input type="number" min="1" class="form-control" style="padding:6px; font-size:12px;" value="${ln.days}" oninput="updateRdLineField(${idx}, 'days', this.value)">
+                <input type="number" min="1" class="form-control" style="padding:6px; font-size:12px;" value="${currentDaysVal}" oninput="updateRdLineField(${idx}, 'days', this.value)">
               </div>
-              ${editingRentLines.length > 1 ? `<button type="button" class="btn btn-red" style="padding:6px 8px; font-size:11px; margin-top:14px;" onclick="removeRdLine(${idx})">✖</button>` : ''}
+              ${editingRentLines.length > 1 ? `<button type="button" class="btn btn-red" style="padding:6px 8px; font-size:11px; margin-top:14px;" onclick="removeRdLine(${idx})">حذف</button>` : ''}
             </div>
           </div>
         `;
@@ -2632,22 +2659,24 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     }
 
     let grandTotal = 0;
+    let dailySum = 0;
     if (breakdownBox) {
       breakdownBox.innerHTML = editingRentLines.map(ln => {
-        const lineDaily = ln.count * ln.dailyPrice;
-        const lineTotal = lineDaily * ln.days;
+        const lineDaily = Math.round(ln.count * ln.dailyPrice);
+        const lineTotal = Math.round(lineDaily * currentDaysVal);
+        dailySum += lineDaily;
         grandTotal += lineTotal;
         return `
           <div style="display:flex; justify-content:space-between; padding:2px 0;">
-            <span><b>${ln.name}</b> × ${ln.count} (اليوم: ${lineDaily.toLocaleString()} × ${ln.days} يوم)</span>
-            <b>${lineTotal.toLocaleString()} د.ع</b>
+            <span><b>${ln.name}</b> × ${ln.count} (اليوم: ${formatMoneyIQD(lineDaily)} × ${currentDaysVal} يوم)</span>
+            <b>${formatMoneyIQD(lineTotal)} د.ع</b>
           </div>
         `;
-      }).join('');
+      }).join('') + `<div style="display:flex; justify-content:space-between; padding-top:4px; margin-top:4px; border-top:1px dashed #a7f3d0; font-size:11px; color:#065f46;"><span>إجمالي الإيجار اليومي:</span><b>${formatMoneyIQD(dailySum)} د.ع/يوم</b></div>`;
     }
 
     if (totalDisp) {
-      totalDisp.innerText = `${grandTotal.toLocaleString()} د.ع`;
+      totalDisp.innerText = `${formatMoneyIQD(grandTotal)} د.ع`;
     }
   }
 
@@ -2660,9 +2689,9 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   function openRentDetailModal(id) {
     const r = state.rents.find(x => x.id === id);
     if (!r) return;
+    const activeDays = getEffectiveRentDays(r);
     const breakdown = computeRentBreakdown(r);
-    editingRentLines = breakdown.lines.map(ln => ({ ...ln }));
-    const activeDays = r.status === 'active' ? getEffectiveRentDays(r) : Math.max(1, parseInt(r.days, 10) || 1);
+    editingRentLines = breakdown.lines.map(ln => ({ ...ln, days: activeDays }));
 
     document.getElementById('rdRentId').value = r.id;
     document.getElementById('rdTitle').innerText = r.status === 'active' ? 'تفاصيل الإيجار النشط' : 'تفاصيل الإيجار المنتهي';
@@ -2680,7 +2709,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     if (r.status === 'active') {
       addBox.style.display = 'block';
       const newEqSel = document.getElementById('rdNewEquipSelect');
-      newEqSel.innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${eq.name} (معدة: ${Number(eq.itemPrice || 0).toLocaleString()} | إيجار: ${eq.price.toLocaleString()})</option>`).join('');
+      newEqSel.innerHTML = state.equipments.map(eq => `<option value="${eq.id}" data-item-price="${eq.itemPrice || 0}" data-price="${eq.price}">${eq.name} (معدة: ${formatMoneyIQD(eq.itemPrice || 0)} | إيجار: ${formatMoneyIQD(eq.price)})</option>`).join('');
       document.getElementById('rdNewEquipDate').value = getTodayLocalDateStr();
       document.getElementById('rdNewEquipCount').value = '1';
       syncRdNewEquipDefaults();
@@ -2701,9 +2730,9 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     if (r.status === 'returned') {
       extra += ` | ${formatRentReturnDisplay(r)}`;
     }
-    extra += `<br>الإيجار اليومي الكلي: ${breakdown.dailyTotal.toLocaleString()} د.ع/يوم | المجموع الكلي: <b>${breakdown.grandTotal.toLocaleString()} د.ع</b>`;
+    extra += `<br>المدة: <b>${activeDays} يوم</b> | الإيجار اليومي الكلي: ${formatMoneyIQD(breakdown.dailyTotal)} د.ع/يوم | المجموع الكلي: <b>${formatMoneyIQD(breakdown.grandTotal)} د.ع</b>`;
     if (r.status === 'returned') {
-      extra += `<br>المبلغ المستلم: ${(r.amount || 0).toLocaleString()} د.ع`;
+      extra += `<br>المبلغ المستلم: ${formatMoneyIQD(breakdown.grandTotal)} د.ع`;
     }
     document.getElementById('rdExtraInfo').innerHTML = extra;
     document.getElementById('rentDetailModal').classList.add('open');
@@ -2717,7 +2746,8 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const newCustomer = document.getElementById('rdCustomer').value.trim();
     const newPhone = document.getElementById('rdPhone').value.trim();
     const newStartDate = document.getElementById('rdStartDate').value || r.startDate;
-    const autoDaysFromNewDate = calculateDaysFromStartDate(newStartDate);
+    const refEnd = r.status === 'returned' && r.returnDate ? r.returnDate : null;
+    const autoDaysFromNewDate = calculateDaysBetweenDates(newStartDate, refEnd);
     const editedDays = Math.max(1, parseInt(document.getElementById('rdDays').value, 10) || autoDaysFromNewDate);
     const editedNote = document.getElementById('rdNote').value.trim();
 
@@ -2740,14 +2770,14 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
       count: Math.max(1, parseInt(ln.count, 10) || 1),
       dailyPrice: Math.max(0, parseFloat(ln.dailyPrice) || 0),
       itemPrice: Math.max(0, parseFloat(ln.itemPrice) || 0),
-      days: Math.max(1, parseInt(ln.days, 10) || editedDays)
+      days: editedDays
     }));
 
     r.equipName = r.equipmentItems.map(it => `${it.name}${it.count > 1 ? ' × ' + it.count : ''}`).join('، ');
     r.count = r.equipmentItems.reduce((s, it) => s + it.count, 0);
-    r.dailyPrice = r.equipmentItems.reduce((s, it) => s + (it.count * it.dailyPrice), 0);
+    r.dailyPrice = r.equipmentItems.reduce((s, it) => s + Math.round(it.count * it.dailyPrice), 0);
     r.unitDailyPrice = r.equipmentItems.length === 1 ? r.equipmentItems[0].dailyPrice : (r.count > 0 ? r.dailyPrice / r.count : r.dailyPrice);
-    r.amount = r.equipmentItems.reduce((s, it) => s + (it.count * it.dailyPrice * it.days), 0);
+    r.amount = r.equipmentItems.reduce((s, it) => s + Math.round(it.count * it.dailyPrice * editedDays), 0);
     r.note = editedNote;
 
     save(); closeModal('rentDetailModal'); render();
@@ -2761,199 +2791,43 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     }
   }
 
-
-  let rentStatusFilter = 'all';
-  let rentSortBy = 'newest';
-
-  function getActiveRentedQtyByEquipName(equipName) {
-    const cleanTarget = formatCleanEquipBaseName(equipName).toLowerCase();
-    let rented = 0;
-    (state.rents || []).forEach(r => {
-      if (r.status !== 'active') return;
-      const lines = normalizeRentLines(r);
-      lines.forEach(ln => {
-        if (formatCleanEquipBaseName(ln.name).toLowerCase() === cleanTarget) {
-          rented += Math.max(1, parseInt(ln.count, 10) || 1);
-        }
-      });
-    });
-    return rented;
-  }
-
-  function getEquipmentAvailableCount(eq) {
-    const total = Math.max(0, parseInt(eq && eq.total, 10) || 0);
-    const rented = getActiveRentedQtyByEquipName(eq && eq.name);
-    return Math.max(0, total - rented);
-  }
-
-  function shareRentViaWhatsApp(rentId, event) {
-    if (event) event.stopPropagation();
-    const r = state.rents.find(x => x.id === rentId);
-    if (!r) return;
-    const { lines, dailyTotal, grandTotal } = computeRentBreakdown(r);
-    const linesTxt = lines.map(ln => `• ${ln.name} × ${ln.count} (${ln.days} يوم): ${ln.lineTotal.toLocaleString()} د.ع`).join('\n');
-    const msg = `*${state.storeName}*\nسند تأجير معدات\nالمستأجر: ${r.customer}\n${formatRentStartDisplay(r)}${r.status === 'returned' ? '\n' + formatRentReturnDisplay(r) : ''}\n${linesTxt}\nالإيجار اليومي: ${dailyTotal.toLocaleString()} د.ع/يوم\n*المجموع الكلي: ${grandTotal.toLocaleString()} د.ع*${r.note ? '\nملاحظات: ' + r.note : ''}`;
-    let digits = String(r.phone || '').replace(/\D/g, '');
-    if (digits.startsWith('00')) digits = digits.slice(2);
-    else if (digits.startsWith('0')) digits = '964' + digits.slice(1);
-    const url = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    window.open(url, '_blank');
-  }
-
-  function extendActiveRentDays(rentId, extraDays, event) {
-    if (event) event.stopPropagation();
-    const r = state.rents.find(x => x.id === rentId);
-    if (!r || r.status !== 'active') return;
-    const currentDays = getEffectiveRentDays(r);
-    const nextDays = Math.max(1, currentDays + extraDays);
-    r.manualDaysOverride = true;
-    r.manualDaysValue = nextDays;
-    r.days = nextDays;
-    r.equipmentItems = normalizeRentLines(r).map(ln => ({ ...ln, days: nextDays }));
-    r.amount = computeRentBreakdown(r).grandTotal;
-    logAction('الإيجار', `تمديد إيجار ${r.customer} (${r.equipName}) إلى ${nextDays} يوم`);
-    save();
-    render();
-  }
-
   function openReturnModal(id, event) {
-    if (event) event.stopPropagation();
+    event.stopPropagation();
     const r = state.rents.find(x => x.id === id);
-    if (!r) return;
-    const { lines, dailyTotal, grandTotal } = computeRentBreakdown(r);
+    const { dailyTotal, grandTotal } = computeRentBreakdown(r);
     const diff = getEffectiveRentDays(r);
     r.days = diff;
     r.dailyPrice = dailyTotal;
     r.calculatedDue = grandTotal;
     document.getElementById('retRentId').value = r.id;
-    document.getElementById('retNoteInput').value = r.note || '';
     document.getElementById('retEquipName').innerText = `${r.customer} — ${r.equipName}`;
-    document.getElementById('retDetails').innerHTML = `${formatRentStartDisplay(r)} | الإيجار اليومي: ${dailyTotal.toLocaleString()} د.ع/يوم`;
-    document.getElementById('retTotalDue').innerText = r.calculatedDue.toLocaleString() + ' د.ع';
-
-    const partialBox = document.getElementById('retPartialLinesBox');
-    const partialBtn = document.getElementById('retPartialBtn');
-    const totalPieces = lines.reduce((s, ln) => s + ln.count, 0);
-    if (totalPieces > 1 || lines.length > 1) {
-      partialBox.innerHTML = lines.map((ln, idx) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:#ffffff; border:1px solid #fde68a; border-radius:8px; padding:6px 8px; margin-bottom:5px; font-size:12px;">
-          <span><b>${ln.name}</b> (المؤجر: ${ln.count})</span>
-          <label style="display:flex; align-items:center; gap:4px; font-size:11px; font-weight:700;">
-            <span>مستلم:</span>
-            <input type="number" min="0" max="${ln.count}" value="0" data-ret-idx="${idx}" class="form-control ret-partial-qty" style="width:68px; padding:4px 6px; font-size:12px;">
-          </label>
-        </div>
-      `).join('');
-      partialBtn.style.display = 'block';
-    } else {
-      partialBox.innerHTML = `<div style="font-size:11px; color:#78350f;">عملية قطعة واحدة — يمكنك استلامها بالكامل نقداً أو على الحساب.</div>`;
-      partialBtn.style.display = 'none';
-    }
-
+    document.getElementById('retDetails').innerHTML = `${formatRentStartDisplay(r)} | المدة: <b>${diff} يوم</b> | الإيجار اليومي: ${formatMoneyIQD(dailyTotal)} د.ع/يوم`;
+    document.getElementById('retTotalDue').innerText = formatMoneyIQD(r.calculatedDue) + ' د.ع';
     document.getElementById('returnRentModal').classList.add('open');
-  }
-
-  function finishPartialReturnRent() {
-    const r = state.rents.find(x => x.id == document.getElementById('retRentId').value);
-    if (!r) return;
-    const { lines } = computeRentBreakdown(r);
-    const inputs = Array.from(document.querySelectorAll('.ret-partial-qty'));
-    let anyReturned = false;
-    let remainingLines = [];
-    let returnedSummary = [];
-    let returnedAmount = 0;
-    const extraNote = document.getElementById('retNoteInput').value.trim();
-    const nowInfo = getNowDateAnd12Time();
-
-    lines.forEach((ln, idx) => {
-      const inp = inputs.find(el => Number(el.dataset.retIdx) === idx);
-      const takeQty = Math.max(0, Math.min(ln.count, parseInt(inp ? inp.value : '0', 10) || 0));
-      if (takeQty > 0) {
-        anyReturned = true;
-        returnedSummary.push(`${ln.name} × ${takeQty}`);
-        returnedAmount += takeQty * ln.dailyPrice * ln.days;
-      }
-      const leftQty = ln.count - takeQty;
-      if (leftQty > 0) {
-        remainingLines.push({ ...ln, count: leftQty });
-      }
-    });
-
-    if (!anyReturned) {
-      return alert('أدخل عدد القطع المستلمة (أكبر من صفر) لتأكيد الاستلام الجزئي.');
-    }
-
-    if (remainingLines.length === 0) {
-      return finishReturnRent('cash');
-    }
-
-    if (extraNote) r.note = extraNote;
-
-    state.rents.unshift({
-      id: Date.now(),
-      customer: r.customer,
-      equipId: r.equipId,
-      equipName: returnedSummary.join('، '),
-      count: returnedSummary.reduce((s, x) => s + (parseInt(x.split('×')[1], 10) || 1), 0),
-      days: getEffectiveRentDays(r),
-      itemPrice: r.itemPrice || 0,
-      amount: returnedAmount,
-      dailyPrice: returnedSummary.reduce((s, x, i) => s + ((parseInt(x.split('×')[1], 10) || 1) * (lines[i] ? lines[i].dailyPrice : 0)), 0),
-      phone: r.phone || 'لا يوجد',
-      startDate: r.startDate,
-      startTime12: r.startTime12,
-      returnDate: nowInfo.dateStr,
-      returnTime12: nowInfo.time12,
-      status: 'returned',
-      note: extraNote || `استلام جزئي: ${returnedSummary.join('، ')}`,
-      photo: r.photo || '',
-      cardColor: r.cardColor || '#ffffff',
-      textColor: r.textColor || '#111827',
-      equipmentItems: lines.map((ln, idx) => {
-        const inp = inputs.find(el => Number(el.dataset.retIdx) === idx);
-        const takeQty = Math.max(0, Math.min(ln.count, parseInt(inp ? inp.value : '0', 10) || 0));
-        return { ...ln, count: Math.max(1, takeQty || ln.count) };
-      }).filter((_, idx) => {
-        const inp = inputs.find(el => Number(el.dataset.retIdx) === idx);
-        return (parseInt(inp ? inp.value : '0', 10) || 0) > 0;
-      })
-    });
-
-    r.equipmentItems = remainingLines;
-    r.equipName = remainingLines.map(it => `${it.name}${it.count > 1 ? ' × ' + it.count : ''}`).join('، ');
-    r.count = remainingLines.reduce((s, it) => s + it.count, 0);
-    r.dailyPrice = remainingLines.reduce((s, it) => s + (it.count * it.dailyPrice), 0);
-    r.amount = computeRentBreakdown(r).grandTotal;
-
-    logAction('الإيجار', `استلام جزئي (${returnedSummary.join('، ')}) من ${r.customer} بتاريخ ${nowInfo.full12}`);
-    save();
-    closeModal('returnRentModal');
-    render();
   }
 
   function finishReturnRent(type) {
     const r = state.rents.find(x => x.id == document.getElementById('retRentId').value);
-    if (!r) return;
-    const extraNote = document.getElementById('retNoteInput') ? document.getElementById('retNoteInput').value.trim() : '';
-    if (extraNote) r.note = extraNote;
     const nowInfo = getNowDateAnd12Time();
+    const { dailyTotal, grandTotal } = computeRentBreakdown(r);
+    const due = typeof r.calculatedDue === 'number' ? r.calculatedDue : grandTotal;
     r.status = 'returned';
     if (!r.startDate) r.startDate = nowInfo.dateStr;
     if (!r.startTime12) r.startTime12 = nowInfo.time12;
     r.returnDate = nowInfo.dateStr;
     r.returnTime12 = nowInfo.time12;
-    r.amount = r.calculatedDue;
+    r.dailyPrice = dailyTotal;
+    r.amount = due;
     if (type === 'account') {
       let d = state.debts.find(x => x.name === r.customer);
-      const noteText = extraNote ? `إيجار: ${r.equipName} (${extraNote})` : `إيجار: ${r.equipName}`;
       if (d) {
-        d.amount += r.calculatedDue;
-        d.history.unshift({ type: 'أجور إيجار', amount: r.calculatedDue, date: nowInfo.full12, note: noteText, bgColor: '#ffffff' });
+        d.amount += due;
+        d.history.unshift({ type: 'أجور إيجار', amount: due, date: nowInfo.full12, note: r.equipName || '', bgColor: '#ffffff' });
       } else {
-        state.debts.unshift({ id: Date.now(), name: r.customer, amount: r.calculatedDue, phone: r.phone, photo: r.photo || '', cardColor: '#ffffff', textColor: '#111827', history: [{ type: 'أجور إيجار', amount: r.calculatedDue, date: nowInfo.full12, note: noteText, bgColor: '#ffffff' }] });
+        state.debts.unshift({ id: Date.now(), name: r.customer, amount: due, phone: r.phone, photo: r.photo || '', cardColor: '#ffffff', textColor: '#111827', history: [{ type: 'أجور إيجار', amount: due, date: nowInfo.full12, note: r.equipName || '', bgColor: '#ffffff' }] });
       }
     }
-    logAction('الإيجار', `استلام معدات (${r.equipName}) من ${r.customer} بتاريخ ${nowInfo.full12}`);
+    logAction('الإيجار', `استلام معدات (${r.equipName}) من ${r.customer} بمبلغ ${formatMoneyIQD(due)} د.ع بتاريخ ${nowInfo.full12}`);
     save(); closeModal('returnRentModal'); render();
   }
 
@@ -3016,8 +2890,8 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
 
       area.innerHTML = `
         <b style="font-size:14px; display:block; margin-bottom:10px;">نتائج البحث الشامل عن: "${q}"</b>
-        ${matchItems.map(i => `<div class="card" style="${getCardStyle(i.cardColor, i.textColor)}" onclick="openItemModal(${i.id})"><b class="clickable-name">صنف: ${i.name}</b><br><span style="color:var(--item-price-color); font-size:12px;">السعر: ${i.price} د.ع</span></div>`).join('')}
-        ${matchDebts.map(d => `<div class="card" style="${getCardStyle(d.cardColor, d.textColor)}" onclick="openDebtDetail(${d.id})"><b class="clickable-name">مدين: ${d.name}</b><br><span style="color:#b45309; font-size:12px;">المتبقي: ${d.amount.toLocaleString()} د.ع</span></div>`).join('')}
+        ${matchItems.map(i => `<div class="card" style="${getCardStyle(i.cardColor, i.textColor)}" onclick="openItemModal(${i.id})"><b class="clickable-name">صنف: ${i.name}</b><br><span style="color:var(--item-price-color); font-size:12px;">السعر: ${formatMoneyIQD(i.price)} د.ع</span></div>`).join('')}
+        ${matchDebts.map(d => `<div class="card" style="${getCardStyle(d.cardColor, d.textColor)}" onclick="openDebtDetail(${d.id})"><b class="clickable-name">مدين: ${d.name}</b><br><span style="color:#b45309; font-size:12px;">المتبقي: ${formatMoneyIQD(d.amount)} د.ع</span></div>`).join('')}
         ${matchRents.map(r => `<div class="card" style="${getCardStyle(r.cardColor, r.textColor)}" onclick="openRentDetailModal(${r.id})"><div class="rent-big-name">${r.customer}</div>${renderRentCardBreakdownHtml(r, r.status === 'returned')}</div>`).join('')}
         ${matchItems.length === 0 && matchDebts.length === 0 && matchRents.length === 0 ? '<p style="text-align:center; color:#6b7280; padding:20px;">لا توجد نتائج مطابقة.</p>' : ''}
       `;
@@ -3029,14 +2903,14 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
         <div style="background:white; padding:12px; border-radius:14px; margin-bottom:10px;">
           <b style="font-size:14px; display:block; margin-bottom:8px;">🛒 قائمة البيع الحالية</b>
           ${cart.length === 0 ? '<p style="color:#6b7280; font-size:12px;">السلة فارغة.</p>' : `
-            ${cart.map(ci => `<div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0;"><div><b style="color:var(--item-name-color);">${ci.name}</b> × ${ci.qty}</div><div style="color:var(--item-price-color);">${(ci.price*ci.qty).toLocaleString()} د.ع</div></div>`).join('')}
+            ${cart.map(ci => `<div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0;"><div><b style="color:var(--item-name-color);">${ci.name}</b> × ${ci.qty}</div><div style="color:var(--item-price-color);">${formatMoneyIQD(ci.price*ci.qty)} د.ع</div></div>`).join('')}
             <div style="display:flex; justify-content:space-between; margin-top:8px; border-top:1px solid #eee; padding-top:6px;">
-              <b>الإجمالي: ${cart.reduce((s, i) => s + (i.price * i.qty), 0).toLocaleString()} د.ع</b>
+              <b>الإجمالي: ${formatMoneyIQD(cart.reduce((s, i) => s + (i.price * i.qty), 0))} د.ع</b>
               <button class="btn btn-green" onclick="checkoutCart()">إتمام البيع</button>
             </div>
           `}
         </div>
-        ${state.items.map(i => `<div class="card" onclick="openItemModal(${i.id})" style="${getCardStyle(i.cardColor, i.textColor)} display:flex; justify-content:space-between; align-items:center;"><div><b class="clickable-name">${i.name}</b><br><span style="font-size:12px; color:var(--item-price-color);">السعر: ${Number(i.price || 0).toLocaleString()} د.ع</span></div><button class="btn btn-blue" onclick="event.stopPropagation();addToCart(${i.id})">+ إضافة</button></div>`).join('')}
+        ${state.items.map(i => `<div class="card" onclick="openItemModal(${i.id})" style="${getCardStyle(i.cardColor, i.textColor)} display:flex; justify-content:space-between; align-items:center;"><div><b class="clickable-name">${i.name}</b><br><span style="font-size:12px; color:var(--item-price-color);">السعر: ${formatMoneyIQD(i.price || 0)} د.ع</span></div><button class="btn btn-blue" onclick="event.stopPropagation();addToCart(${i.id})">+ إضافة</button></div>`).join('')}
       `;
     } 
     else if (currentTab === 'store') {
@@ -3052,7 +2926,6 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
           ${state.sections.map(s => `
             <div class="sec-chip ${activeSection === s.name ? 'active' : ''}" style="border-color: ${s.color};" onclick="activeSection='${s.name}';render()">
               <span style="color: ${s.color}; font-weight:bold;">●</span> <span>${s.name}</span>
-              <span style="color:#ef4444; padding-right:4px;" onclick="event.stopPropagation();deleteSection('${s.name}')">✖</span>
             </div>
           `).join('')}
         </div>
@@ -3062,7 +2935,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
               <b class="clickable-name" style="font-size:15px;">${i.name}</b>
               <div style="font-size:12px; opacity:0.8;">القسم: ${i.section} | الكمية: ${i.qty}${i.photo ? ' | 🖼️ مرفق صورة' : ''}</div>
             </div>
-            <div style="color:var(--item-price-color); font-weight:bold; font-size:15px;">${i.price.toLocaleString()} د.ع</div>
+            <div style="color:var(--item-price-color); font-weight:bold; font-size:15px;">${formatMoneyIQD(i.price)} د.ع</div>
           </div>
         `).join('')}
       `;
@@ -3085,10 +2958,10 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
         
         <div class="sum-box">
           <div style="font-size:12px; opacity:0.9; margin-bottom:4px;">إجمالي الديون الكلية</div>
-          <h2 style="font-size:22px; margin-bottom:10px;">${totalDebt.toLocaleString()} د.ع</h2>
+          <h2 style="font-size:22px; margin-bottom:10px;">${formatMoneyIQD(totalDebt)} د.ع</h2>
           <div style="display:flex; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.3); padding-top:8px; font-size:12px;">
-            <div>العمليات المستلمة: <b style="color: var(--received-color);">${totalReceived.toLocaleString()} د.ع</b></div>
-            <div>غير المستلمة: <b style="color: var(--unreceived-color);">${totalUnreceived.toLocaleString()} د.ع</b></div>
+            <div>العمليات المستلمة: <b style="color: var(--received-color);">${formatMoneyIQD(totalReceived)} د.ع</b></div>
+            <div>غير المستلمة: <b style="color: var(--unreceived-color);">${formatMoneyIQD(totalUnreceived)} د.ع</b></div>
           </div>
         </div>
 
@@ -3096,74 +2969,33 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
           <div class="card" onclick="openDebtDetail(${d.id})" style="${getCardStyle(d.cardColor, d.textColor)} display:flex; justify-content:space-between; align-items:center;">
             <div>
               <b class="clickable-name" style="font-size:15px;">${d.name}</b><br>
-              <span style="font-size:11px; opacity:0.8;">📞 ${d.phone}${d.photo ? ' | 🖼️ مرفق صورة' : ''}</span>
+              <span class="phone-txt" style="font-size:11px; opacity:0.8;">📞 ${d.phone}${d.photo ? ' | 🖼️ مرفق صورة' : ''}</span>
             </div>
-            <div style="font-weight:bold; color:var(--price-color); font-size:16px;">${d.amount.toLocaleString()} د.ع</div>
+            <div style="font-weight:bold; color:var(--price-color); font-size:16px;">${formatMoneyIQD(d.amount)} د.ع</div>
           </div>
         `).join('')}
       `;
     } 
     else if (currentTab === 'rents') {
-      const overdueThreshold = (state.smart && state.smart.overdueDays) || 3;
-      const allActive = state.rents.filter(r => r.status === 'active');
-      const allReturned = state.rents.filter(r => r.status === 'returned');
+      const activeList = state.rents.filter(r => r.status === 'active');
+      const returnedList = state.rents.filter(r => r.status === 'returned');
+      const activeTotalDue = activeList.reduce((s, r) => s + computeRentBreakdown(r).grandTotal, 0);
+      const returnedTotalPaid = returnedList.reduce((s, r) => s + computeRentBreakdown(r).grandTotal, 0);
 
-      const activeDailySum = allActive.reduce((s, r) => s + computeRentBreakdown(r).dailyTotal, 0);
-      const activeAccruedSum = allActive.reduce((s, r) => s + computeRentBreakdown(r).grandTotal, 0);
-      const returnedSum = allReturned.reduce((s, r) => {
-        const b = computeRentBreakdown(r);
-        return s + ((typeof r.amount === 'number' && r.amount > 0 && b.lines.length === 1) ? r.amount : b.grandTotal);
-      }, 0);
-
-      let filteredActive = allActive.filter(r => {
-        if (rentStatusFilter === 'overdue') return getEffectiveRentDays(r) >= overdueThreshold;
-        if (rentStatusFilter === 'normal') return getEffectiveRentDays(r) < overdueThreshold;
-        return true;
-      });
-
-      if (rentSortBy === 'highest') {
-        filteredActive.sort((a, b) => computeRentBreakdown(b).grandTotal - computeRentBreakdown(a).grandTotal);
-      } else if (rentSortBy === 'days') {
-        filteredActive.sort((a, b) => getEffectiveRentDays(b) - getEffectiveRentDays(a));
-      } else if (rentSortBy === 'name') {
-        filteredActive.sort((a, b) => String(a.customer || '').localeCompare(String(b.customer || ''), 'ar'));
-      }
-
-      const activeRentsHtml = filteredActive.map(r => {
+      const activeRentsHtml = activeList.map(r => {
         const effDays = getEffectiveRentDays(r);
-        const isOverdue = effDays >= overdueThreshold;
-        const badgeHtml = isOverdue
-          ? `<span class="rent-status-chip rent-chip-overdue">⏰ متأخر (${effDays} يوم)</span>`
-          : `<span class="rent-status-chip rent-chip-active">🟢 نشط (${effDays} يوم)</span>`;
-        const phonePill = r.phone && r.phone !== 'لا يوجد' ? `<span class="rent-meta-pill">📞 ${r.phone}</span>` : '';
-        const notePill = r.note ? `<span class="rent-meta-pill">📝 ${r.note}</span>` : '';
         return `
-          <div class="card" onclick="openRentDetailModal(${r.id})" style="${getCardStyle(r.cardColor, r.textColor)} border-right: 4px solid ${isOverdue ? '#d97706' : '#2563eb'};">
+          <div class="card" onclick="openRentDetailModal(${r.id})" style="${getCardStyle(r.cardColor, r.textColor)} border-right: 4px solid #2563eb;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
               <div>
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <div class="rent-big-name">${r.customer}</div>
-                  ${badgeHtml}
-                </div>
-                <div class="rent-dates-inline">${formatRentStartDisplay(r)}${r.photo ? ' | 🖼️ مرفق صورة' : ''}</div>
-                <div>${phonePill} ${notePill}</div>
+                <div class="rent-big-name">${r.customer}</div>
+                <div class="rent-dates-inline">${formatRentStartDisplay(r)} · <b>${effDays} يوم</b>${r.photo ? ' | 🖼️ مرفق صورة' : ''}</div>
               </div>
-              <button class="btn btn-red" style="padding:6px 10px; font-size:11px; white-space:nowrap;" onclick="openReturnModal(${r.id}, event)">استلام</button>
+              <button class="btn btn-red" style="padding:5px 10px; font-size:11px;" onclick="openReturnModal(${r.id}, event)">استلام</button>
             </div>
             ${renderRentCardBreakdownHtml(r, false)}
-            <div class="rent-card-actions" onclick="event.stopPropagation()">
-              <button type="button" class="btn btn-teal" style="padding:4px 8px; font-size:11px;" onclick="extendActiveRentDays(${r.id}, 1, event)">+1 يوم</button>
-              <button type="button" class="btn btn-green" style="padding:4px 8px; font-size:11px;" onclick="shareRentViaWhatsApp(${r.id}, event)">📱 واتساب</button>
-              <button type="button" class="btn btn-gray" style="padding:4px 8px; font-size:11px;" onclick="openOperationMenu('rent', ${r.id})">🎨 خيارات</button>
-            </div>
           </div>
         `;
-      }).join('');
-
-      const availChipsHtml = (state.equipments || []).map(eq => {
-        const av = getEquipmentAvailableCount(eq);
-        const colorStyle = av === 0 ? 'background:#fee2e2; color:#991b1b;' : (av <= 1 ? 'background:#fef3c7; color:#92400e;' : 'background:#f0fdf4; color:#166534;');
-        return `<span style="${colorStyle} padding:3px 8px; border-radius:8px; font-size:11px; font-weight:700;">${eq.name}: <b>${av}</b>/${eq.total}</span>`;
       }).join('');
 
       area.innerHTML = `
@@ -3173,42 +3005,14 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
           <button class="btn btn-blue" style="padding:5px 10px; font-size:11px;" onclick="openEquipManage()">⚙️ إدارة المعدات</button>
         </div>
 
-        <div class="rent-summary-grid">
-          <div class="rent-summary-box">
-            <span class="rent-summary-lbl">نشط (${allActive.length}) / يوم</span>
-            <span class="rent-summary-val">${activeDailySum.toLocaleString()} د.ع</span>
-          </div>
-          <div class="rent-summary-box">
-            <span class="rent-summary-lbl">مستحق النشط حالياً</span>
-            <span class="rent-summary-val" style="color:#2563eb;">${activeAccruedSum.toLocaleString()} د.ع</span>
-          </div>
-          <div class="rent-summary-box">
-            <span class="rent-summary-lbl">المستلم (${allReturned.length})</span>
-            <span class="rent-summary-val" style="color:#059669;">${returnedSum.toLocaleString()} د.ع</span>
-          </div>
-        </div>
-
-        <div style="background:#ffffff; border:1px solid #e5e7eb; border-radius:12px; padding:8px 10px; margin-bottom:10px;">
-          <div style="font-size:11px; font-weight:800; color:#334155; margin-bottom:5px;">📊 توفر المعدات حالياً (المتاح / الإجمالي):</div>
-          <div style="display:flex; gap:5px; flex-wrap:wrap;">${availChipsHtml || '<span style="font-size:11px; color:#64748b;">لا توجد معدات معرفة.</span>'}</div>
-        </div>
-
-        <div class="rent-toolbar">
-          <select class="rent-filter-select" onchange="rentStatusFilter=this.value;render();">
-            <option value="all" ${rentStatusFilter === 'all' ? 'selected' : ''}>الكل (${allActive.length})</option>
-            <option value="overdue" ${rentStatusFilter === 'overdue' ? 'selected' : ''}>متأخر (≥ ${overdueThreshold} أيام)</option>
-            <option value="normal" ${rentStatusFilter === 'normal' ? 'selected' : ''}>ضمن المدة</option>
-          </select>
-          <select class="rent-filter-select" onchange="rentSortBy=this.value;render();">
-            <option value="newest" ${rentSortBy === 'newest' ? 'selected' : ''}>الأحدث أولاً</option>
-            <option value="highest" ${rentSortBy === 'highest' ? 'selected' : ''}>الأعلى مبلغاً</option>
-            <option value="days" ${rentSortBy === 'days' ? 'selected' : ''}>الأكثر أياماً</option>
-            <option value="name" ${rentSortBy === 'name' ? 'selected' : ''}>الاسم (أ-ي)</option>
-          </select>
+        <div class="rent-summary-strip">
+          <div class="rent-summary-cell"><span>إيجارات نشطة</span><b>${activeList.length}</b></div>
+          <div class="rent-summary-cell"><span>مستحقات نشطة</span><b>${formatMoneyIQD(activeTotalDue)} د.ع</b></div>
+          <div class="rent-summary-cell"><span>إجمالي المستلم</span><b>${formatMoneyIQD(returnedTotalPaid)} د.ع</b></div>
         </div>
 
         <b style="font-size:13px; display:block; margin:8px 0 8px 0;">قيد الإيجار النشط</b>
-        ${activeRentsHtml || '<p style="text-align:center; color:#6b7280; font-size:12px; padding:10px;">لا توجد إيجارات نشطة مطابقة للفلتر.</p>'}
+        ${activeRentsHtml || '<p style="text-align:center; color:#6b7280; font-size:12px; padding:10px;">لا توجد إيجارات نشطة حالياً.</p>'}
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin:15px 0 8px 0;">
           <b style="font-size:13px;">سجل الإيجارات المنتهية (المستلمة)</b>
@@ -3525,8 +3329,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(text)}`, '_blank');
   }
   function downloadCSV(filename, rows) {
-    const csv = '﻿' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('
-');
+    const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = filename;
@@ -3630,7 +3433,9 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   window.smartRemindRent = function (id) {
     const r = state.rents.find(x => x.id === id);
     if (!r) return;
-    sendWhatsApp(r.phone, `مرحباً ${r.customer}، نذكّركم بإرجاع المعدات المستأجرة (${r.equipName}) لدى ${state.storeName}. شكراً لتعاونكم.`);
+    const { grandTotal } = computeRentBreakdown(r);
+    const days = getEffectiveRentDays(r);
+    sendWhatsApp(r.phone, `مرحباً ${r.customer}، نذكّركم بإرجاع المعدات المستأجرة (${r.equipName}) لمدة ${days} يوم بإجمالي ${m2(grandTotal)} لدى ${state.storeName}. شكراً لتعاونكم.`);
   };
   window.smartRemindDebt = function (id) {
     const d = state.debts.find(x => x.id === id);
@@ -3643,9 +3448,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   window.smartImportDebts = function () {
     const text = (document.getElementById('smImport').value || '').trim();
     if (!text) return alert('الصق الحركات أولاً.');
-    const lines = text.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let added = 0, errors = [];
     lines.forEach((line, idx) => {
       const parts = line.split('|').map(p => p.trim());
@@ -3677,16 +3480,14 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     save();
     render();
     let msg = `تم استيراد ${added} حركة.`;
-    if (errors.length) msg += `
-تعذّر قراءة: ${errors.join('، ')} (تحقق من الصيغة).`;
+    if (errors.length) msg += `\nتعذّر قراءة: ${errors.join('، ')} (تحقق من الصيغة).`;
     alert(msg);
   };
 
   window.smartClearAllDebts = function () {
     const count = state.debts.length;
     if (!count) return alert('لا توجد ديون لحذفها.');
-    if (!confirm(`سيتم حذف جميع الديون (${count} حساب) نهائياً.
-هل تريد المتابعة؟`)) return;
+    if (!confirm(`سيتم حذف جميع الديون (${count} حساب) نهائياً.\nهل تريد المتابعة؟`)) return;
     if (!confirm('تأكيد أخير: لا يمكن التراجع عن هذا الحذف. هل أنت متأكد؟')) return;
     state.debts = [];
     save();
@@ -3729,8 +3530,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
       ? draftRentItems.map(x => Number(x.dailyPrice) || 0)
       : [parseFloat(document.getElementById('rDailyPrice').value) || 0];
     if (dailies.some(p => p > 0 && p < 100)) {
-      if (!confirm('⚠️ سعر الإيجار اليومي أقل من 100 د.ع. هل تقصد مثلاً 1500 بدلاً من 1.5؟
-اضغط "موافق" للمتابعة كما هو، أو "إلغاء" للتعديل.')) return;
+      if (!confirm('⚠️ سعر الإيجار اليومي أقل من 100 د.ع. هل تقصد مثلاً 1500 بدلاً من 1.5؟\nاضغط "موافق" للمتابعة كما هو، أو "إلغاء" للتعديل.')) return;
     }
     return _saveRent();
   };
@@ -3744,8 +3544,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     const byName = name ? state.debts.find(d => d.name.trim() === name) : null;
     const byPhone = (phone && phone !== 'لا يوجد') ? state.debts.find(d => d.phone === phone) : null;
     const dup = byName || byPhone;
-    if (dup && !confirm(`يوجد عميل مسجل بنفس ${byName ? 'الاسم' : 'الرقم'}: "${dup.name}".
-اضغط "موافق" لإنشاء حساب منفصل، أو "إلغاء" للرجوع وإضافة الدين لحسابه الحالي.`)) return;
+    if (dup && !confirm(`يوجد عميل مسجل بنفس ${byName ? 'الاسم' : 'الرقم'}: "${dup.name}".\nاضغط "موافق" لإنشاء حساب منفصل، أو "إلغاء" للرجوع وإضافة الدين لحسابه الحالي.`)) return;
     return _saveDebt();
   };
 
@@ -3776,9 +3575,46 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   };
 
   /* ===== المظهر والعرض ===== */
-  const UI_DEFAULTS = { dtColor: '#7c3aed', mainColor: '#0B2A4A', accentColor: '#F26522', bgColor: '#F4F6F8' };
+  const UI_DEFAULTS = {
+    dtColor: '#7c3aed',
+    mainColor: '#0B2A4A',
+    accentColor: '#F26522',
+    bgColor: '#F4F6F8',
+    topStart: '#F26522',
+    topMid: '#F2B21B',
+    topEnd: '#0B2A4A',
+    bottomBarColor: '#ffffff',
+    generalTextColor: '#1f2937',
+    fontStyle: 'normal',
+    phoneFont: "system-ui, -apple-system, sans-serif",
+    phoneSize: 11,
+    bgImage: '',
+    defaultCardColor: '#ffffff',
+    histAltGreenBlue: true,
+    altPairBg1: '#eff6ff',
+    altPairBg2: '#f0fdf4',
+    altPairFg1: '#1e3a8a',
+    altPairFg2: '#065f46',
+    cardTypeColors: {
+      itemBg: '#ecfeff', itemFg: '#111827',
+      debtBg: '#fef9c3', debtFg: '#111827',
+      rentBg: '#ffffff', rentFg: '#111827'
+    },
+    searchHighlight: {
+      charColor: '#dc2626',
+      wordColor: '#059669',
+      wordSize: 18
+    },
+    autoDeviceBackup: false,
+    vaultSnapshot: null,
+    vaultSavedAt: '',
+    lastShareAt: '',
+    lastJsonFileAt: ''
+  };
   if (!state.ui) state.ui = {};
   state.ui = Object.assign({}, UI_DEFAULTS, state.ui);
+  state.ui.cardTypeColors = Object.assign({}, UI_DEFAULTS.cardTypeColors, (state.ui && state.ui.cardTypeColors) || {});
+  state.ui.searchHighlight = Object.assign({}, UI_DEFAULTS.searchHighlight, (state.ui && state.ui.searchHighlight) || {});
 
   function applyUIExtras() {
     const u = state.ui;
@@ -3786,9 +3622,30 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     root.style.setProperty('--dt-color', u.dtColor);
     root.style.setProperty('--main-color', u.mainColor);
     root.style.setProperty('--accent-color', u.accentColor);
-    document.body.style.background = u.bgColor;
+    root.style.setProperty('--phone-font', u.phoneFont || 'inherit');
+    root.style.setProperty('--phone-size', (u.phoneSize || 11) + 'px');
+    root.style.setProperty('--search-char-color', (u.searchHighlight && u.searchHighlight.charColor) || '#dc2626');
+    root.style.setProperty('--search-word-color', (u.searchHighlight && u.searchHighlight.wordColor) || '#059669');
+    root.style.setProperty('--search-word-size', ((u.searchHighlight && u.searchHighlight.wordSize) || 18) + 'px');
+
+    document.body.style.backgroundColor = u.bgColor;
+    document.body.style.color = u.generalTextColor || '#1f2937';
+    document.body.style.fontStyle = u.fontStyle || 'normal';
+    document.body.style.fontWeight = u.fontStyle === 'bold' ? 'bold' : '';
+    if (u.bgImage) {
+      document.body.style.backgroundImage = `url("${u.bgImage}")`;
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      document.body.style.backgroundAttachment = 'fixed';
+    } else {
+      document.body.style.backgroundImage = 'none';
+    }
+
     const hdr = document.querySelector('.header');
-    if (hdr) hdr.style.background = `linear-gradient(135deg, ${u.accentColor} 0%, #F2B21B 50%, ${u.mainColor} 100%)`;
+    if (hdr) hdr.style.background = `linear-gradient(135deg, ${u.topStart || u.accentColor} 0%, ${u.topMid || '#F2B21B'} 50%, ${u.topEnd || u.mainColor} 100%)`;
+
+    const nav = document.querySelector('.bottom-nav');
+    if (nav) nav.style.background = u.bottomBarColor || '#ffffff';
   }
   const _applyTheme = applyTheme;
   applyTheme = function () { _applyTheme(); applyUIExtras(); };
@@ -3797,6 +3654,10 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   uiStyle.textContent = `
     .dt-txt { color: var(--dt-color) !important; }
     .rent-dates-inline { color: var(--dt-color) !important; }
+    .phone-txt { font-family: var(--phone-font) !important; font-size: var(--phone-size) !important; }
+    .sh-word { color: var(--search-word-color) !important; font-size: var(--search-word-size) !important; font-weight: bold; }
+    .sh-char { color: var(--search-char-color) !important; font-weight: 800; }
+    .quick-del { display: none !important; }
     .compact-rent { padding: 8px 10px !important; margin-bottom: 6px !important; }
     .compact-rent .rent-big-name { font-size: 13px !important; }
     .compact-rent .rent-dates-inline { font-size: 10px !important; padding: 2px 6px !important; margin-top: 3px !important; }
@@ -3866,13 +3727,24 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     if (!d || !box) return;
     const hist = d.history || [];
     const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const useAlt = state.ui.histAltGreenBlue !== false;
     box.innerHTML = hist.map((h, idx) => {
       const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
       const isPay = Number(h.amount) < 0;
       const title = (h.note && String(h.note).trim()) ? String(h.note).trim() : 'بدون تفاصيل';
       let style = '';
-      if (h.bgColor && h.bgColor !== '#ffffff') style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
-      if (h.textColor) style += `color:${h.textColor};`;
+      if (h.bgColor && h.bgColor !== '#ffffff') {
+        style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
+      } else if (useAlt) {
+        style += idx % 2 === 0
+          ? `background:${state.ui.altPairBg1 || '#eff6ff'}; border-right:3px solid #2563eb;`
+          : `background:${state.ui.altPairBg2 || '#f0fdf4'}; border-right:3px solid #059669;`;
+      }
+      if (h.textColor) {
+        style += `color:${h.textColor};`;
+      } else if (useAlt) {
+        style += `color:${idx % 2 === 0 ? (state.ui.altPairFg1 || '#1e3a8a') : (state.ui.altPairFg2 || '#065f46')};`;
+      }
       return `<div class="history-item" style="${style}" onclick="openEditHistory(${d.id}, ${idx})">
         <div style="flex:1; min-width:0;">
           <div style="font-weight:bold; font-size:13px;">${e2(title)}</div>
@@ -3934,12 +3806,10 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   }
 
   window.smartSaveUI = function () {
-    state.ui = {
-      dtColor: document.getElementById('uiDt').value,
-      bgColor: document.getElementById('uiBg').value,
-      mainColor: document.getElementById('uiMain').value,
-      accentColor: document.getElementById('uiAccent').value
-    };
+    state.ui.dtColor = document.getElementById('uiDt').value;
+    state.ui.bgColor = document.getElementById('uiBg').value;
+    state.ui.mainColor = document.getElementById('uiMain').value;
+    state.ui.accentColor = document.getElementById('uiAccent').value;
     state.smart.panelEnabled = document.getElementById('uiPanelOn').checked;
     save();
     render();
@@ -3947,7 +3817,7 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   };
   window.smartResetUI = function () {
     if (!confirm('إعادة الألوان والمظهر إلى الافتراضي؟')) return;
-    state.ui = Object.assign({}, UI_DEFAULTS);
+    state.ui = Object.assign({}, UI_DEFAULTS, { sizes: state.ui.sizes, styles: state.ui.styles });
     state.smart.panelEnabled = true;
     save();
     render();
@@ -3955,16 +3825,18 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
 
   applyUIExtras();
 
-  /* ===== أحجام الخطوط، شريط الاسم ثلاثي الأبعاد، حذف سريع من البحث ===== */
+  /* ===== أحجام الخطوط، شريط الاسم ثلاثي الأبعاد، إزالة علامة الحذف السريع من البطاقات ===== */
   if (!state.ui) state.ui = {};
-  state.ui.sizes = Object.assign({ act: 11, form: 14, hist: 14 }, state.ui.sizes || {});
+  state.ui.sizes = Object.assign({ act: 11, form: 14, hist: 14, price: 16, nameTag: 14 }, state.ui.sizes || {});
 
   function applySizes() {
-    const z = Object.assign({ act: 11, form: 14, hist: 14 }, (state.ui && state.ui.sizes) || {});
+    const z = Object.assign({ act: 11, form: 14, hist: 14, price: 16, nameTag: 14 }, (state.ui && state.ui.sizes) || {});
     const root = document.documentElement;
     root.style.setProperty('--sz-act', z.act + 'px');
     root.style.setProperty('--sz-form', z.form + 'px');
     root.style.setProperty('--sz-hist', z.hist + 'px');
+    root.style.setProperty('--sz-price', z.price + 'px');
+    root.style.setProperty('--sz-nametag', z.nameTag + 'px');
   }
   const _applyTheme3 = applyTheme;
   applyTheme = function () { _applyTheme3(); applySizes(); };
@@ -3973,10 +3845,10 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   sizeStyle.textContent = `
     .hist-title { font-size: var(--sz-hist) !important; font-weight: bold; }
     #debtDetailModal .form-control { font-size: var(--sz-form) !important; }
-    #debtDetailModal #ddCustomerBalance { font-size: calc(var(--sz-form) * 1.5) !important; }
+    #debtDetailModal #ddCustomerBalance { font-size: var(--sz-price) !important; }
     #debtDetailModal button[onclick="addDebtAmount()"],
     #debtDetailModal button[onclick="payDebtAmount()"] { font-size: var(--sz-act) !important; padding: 6px 8px !important; }
-    .name-3d { display: inline-block; color: #fff; padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: 14px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+    .name-3d { display: inline-block; color: #fff; padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: var(--sz-nametag); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   `;
   document.head.appendChild(sizeStyle);
 
@@ -3997,13 +3869,24 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
   function renderDebtHistoryList(d) {
     const hist = d.history || [];
     const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const useAlt = state.ui.histAltGreenBlue !== false;
     return hist.map((h, idx) => {
       const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
       const isPay = Number(h.amount) < 0;
       const title = (h.note && String(h.note).trim()) ? String(h.note).trim() : 'بدون تفاصيل';
       let style = '';
-      if (h.bgColor && h.bgColor !== '#ffffff') style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
-      if (h.textColor) style += `color:${h.textColor};`;
+      if (h.bgColor && h.bgColor !== '#ffffff') {
+        style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
+      } else if (useAlt) {
+        style += idx % 2 === 0
+          ? `background:${state.ui.altPairBg1 || '#eff6ff'}; border-right:3px solid #2563eb;`
+          : `background:${state.ui.altPairBg2 || '#f0fdf4'}; border-right:3px solid #059669;`;
+      }
+      if (h.textColor) {
+        style += `color:${h.textColor};`;
+      } else if (useAlt) {
+        style += `color:${idx % 2 === 0 ? (state.ui.altPairFg1 || '#1e3a8a') : (state.ui.altPairFg2 || '#065f46')};`;
+      }
       return `<div class="history-item" style="${style}" onclick="openEditHistory(${d.id}, ${idx})">
         <div style="flex:1; min-width:0;">
           <div class="hist-title">${e2(title)}</div>
@@ -4041,344 +3924,271 @@ ${formatRentStartDisplay(r)}${r.status === 'returned' ? '
     alert('تم حفظ شكل الاسم.');
   };
 
-  function quickDelete(kind, id) {
-    const label = kind === 'debt' ? 'الدين' : (kind === 'item' ? 'الصنف' : 'الإيجار');
-    if (!confirm(`حذف ${label} نهائياً؟`)) return;
-    if (kind === 'debt') state.debts = state.debts.filter(x => x.id !== id);
-    else if (kind === 'item') state.items = state.items.filter(x => x.id !== id);
-    else state.rents = state.rents.filter(x => x.id !== id);
-    save();
-    render();
+  function removeAllQuickDeleteMarks(area) {
+    if (!area) return;
+    area.querySelectorAll('.quick-del').forEach(el => el.remove());
   }
 
-  function addSearchDeleteButtons(area) {
-    area.querySelectorAll('[onclick^="openDebtDetail("],[onclick^="openItemModal("],[onclick^="openRentDetailModal("]').forEach(card => {
-      if (card.querySelector(':scope > .quick-del')) return;
-      const on = card.getAttribute('onclick') || '';
-      const m = on.match(/\((\d+)\)/);
+  function applyNameTags(area) {
+    area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
+      const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
       if (!m) return;
-      const kind = on.startsWith('openDebtDetail') ? 'debt' : (on.startsWith('openItemModal') ? 'item' : 'rent');
-      const id = Number(m[1]);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'quick-del';
-      btn.textContent = '×';
-      btn.title = 'حذف';
-      btn.style.cssText = 'float:left; margin:0 6px 0 0; background:#dc2626; color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-size:16px; font-weight:bold; cursor:pointer; line-height:1;';
-      btn.onclick = e => { e.stopPropagation(); quickDelete(kind, id); };
-      card.insertBefore(btn, card.firstChild);
+      const d = state.debts.find(x => x.id === Number(m[1]));
+      if (!d || (!d.tagColor && !d.tagEmoji)) return;
+      const target = card.querySelector('b, .rent-big-name');
+      if (!target) return;
+      const bg = d.tagColor || '#1d4ed8';
+      const label = (d.tagEmoji ? d.tagEmoji + ' ' : '') + d.name;
+      target.innerHTML = `<span class="name-3d" style="background:linear-gradient(180deg, ${bg}, ${bg}cc);">${e2(label)}</span>`;
     });
   }
 
-  function shade(hex, pct) {
-    const n = parseInt(String(hex).replace('#', ''), 16);
-    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    const t = pct < 0 ? 0 : 255, p = Math.abs(pct);
-    r = Math.round((t - r) * p + r);
-    g = Math.round((t - g) * p + g);
-    b = Math.round((t - b) * p + b);
-    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
-  }
-
-  function decorateDebtNames(area) {
-    area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
-      const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
-      const d = m ? state.debts.find(x => x.id === Number(m[1])) : null;
-      const nameEl = card.querySelector('.clickable-name');
-      if (!d || !nameEl) return;
-      const color = d.tagColor || '#1d4ed8';
-      const span = document.createElement('span');
-      span.className = 'name-3d';
-      span.style.background = `linear-gradient(160deg, ${shade(color, 0.25)} 0%, ${color} 55%, ${shade(color, -0.25)} 100%)`;
-      span.style.boxShadow = `0 4px 0 ${shade(color, -0.4)}, 0 6px 12px rgba(0,0,0,.25)`;
-      span.textContent = (d.tagEmoji ? d.tagEmoji + ' ' : '') + d.name;
-      nameEl.replaceWith(span);
-    });
-  }
-
-  function postRenderEnhance() {
-    const area = document.getElementById('mainContent');
-    if (!area) return;
-    const q = document.getElementById('searchBox').value.trim();
-    if (q) addSearchDeleteButtons(area);
-    else if (currentTab === 'debts') decorateDebtNames(area);
-  }
-
-  const _r0 = render;
-  render = function () { _r0(); postRenderEnhance(); };
-
-  function buildSizeCard() {
-    const z = Object.assign({ act: 11, form: 14, hist: 14 }, state.ui.sizes || {});
+  function buildSizesCard() {
+    const z = Object.assign({ act: 11, form: 14, hist: 14, price: 16, nameTag: 14 }, (state.ui && state.ui.sizes) || {});
+    const inp = (id, lbl, val) => `<label style="font-size:11px;">${lbl}<input type="number" id="${id}" class="form-control" value="${val}" min="8" max="40"></label>`;
     return `
-      <div id="uiSizeCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">📐 أحجام الخطوط في تفاصيل الدين</b>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px;">
-          <div class="form-group"><label>أزرار دين/دفعة</label><input type="number" id="szAct" class="form-control" min="8" max="22" value="${z.act}"></div>
-          <div class="form-group"><label>المبلغ والملاحظة والمتبقي</label><input type="number" id="szForm" class="form-control" min="10" max="26" value="${z.form}"></div>
-          <div class="form-group"><label>تفاصيل الحركة</label><input type="number" id="szHist" class="form-control" min="10" max="26" value="${z.hist}"></div>
+      <div id="sizesCard" class="card" style="cursor:default; border:1px solid #bae6fd;">
+        <b style="font-size:14px;">📐 الأحجام</b>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+          ${inp('szAct', 'أزرار دين/دفعة', z.act)}
+          ${inp('szForm', 'المبلغ والملاحظة والمتبقي', z.form)}
+          ${inp('szHist', 'تفاصيل الحركة', z.hist)}
+          ${inp('szPrice', 'حجم السعر (المبلغ)', z.price)}
+          ${inp('szNameTag', 'حجم الاسم (الشريط)', z.nameTag)}
         </div>
-        <button class="btn btn-green" style="width:100%;" onclick="smartSaveUI()">💾 حفظ الأحجام والمظهر</button>
+        <button class="btn btn-blue" style="width:100%; margin-top:8px;" onclick="saveSizes()">حفظ الأحجام</button>
       </div>`;
   }
 
-  injectUICard = function () {
-    const area = document.getElementById('mainContent');
-    ['uiCard', 'uiSizeCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-    if (!area || currentTab !== 'reports' || document.getElementById('searchBox').value.trim()) return;
-    area.insertAdjacentHTML('afterbegin', buildUICard() + buildSizeCard());
-  };
-
-  window.smartSaveUI = function () {
-    const val = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
-    const z = state.ui.sizes || {};
-    state.ui = {
-      dtColor: val('uiDt', state.ui.dtColor),
-      bgColor: val('uiBg', state.ui.bgColor),
-      mainColor: val('uiMain', state.ui.mainColor),
-      accentColor: val('uiAccent', state.ui.accentColor),
-      sizes: {
-        act: Math.max(8, Math.min(22, parseInt(val('szAct', z.act), 10) || 11)),
-        form: Math.max(10, Math.min(26, parseInt(val('szForm', z.form), 10) || 14)),
-        hist: Math.max(10, Math.min(26, parseInt(val('szHist', z.hist), 10) || 14))
-      }
+  window.saveSizes = function () {
+    const g = (id, fb) => Math.min(40, Math.max(8, parseInt(document.getElementById(id).value, 10) || fb));
+    state.ui.sizes = {
+      act: g('szAct', 11),
+      form: g('szForm', 14),
+      hist: g('szHist', 14),
+      price: g('szPrice', 16),
+      nameTag: g('szNameTag', 14)
     };
-    const pe = document.getElementById('uiPanelOn');
-    if (pe) state.smart.panelEnabled = pe.checked;
     save();
     render();
-    alert('تم حفظ إعدادات المظهر والأحجام.');
+    alert('تم حفظ الأحجام.');
   };
 
-  applySizes();
-
-  /* ===== الدفعة الرابعة: صيغ العرض، التلوين التبادلي، مسح البحث ===== */
-  const PRESET_LABELS = { flat: 'مسطح', '3d': 'ثلاثي الأبعاد', glass: 'زجاجي', neon: 'نيون', emboss: 'بارز' };
-  const STYLE_DEFAULTS = { names: '3d', cards: '3d', hist: '3d', nums: '3d', sections: 'flat' };
-  function styles() {
-    return Object.assign({}, STYLE_DEFAULTS, (state.ui && state.ui.styles) || {});
+  /* ===== صيغة العرض والألوان ===== */
+  if (!state.ui.styles) {
+    state.ui.styles = { name: '3d', card: '3d', hist: '3d', num: '3d', sec: 'flat' };
   }
-  if (!state.ui) state.ui = {};
-  state.ui.styles = styles();
-  if (state.ui.altColors === undefined) state.ui.altColors = true;
 
-  const presetStyle = document.createElement('style');
-  presetStyle.textContent = `
-    .t-card.p-3d { box-shadow: 0 6px 0 #cbd5e1, 0 10px 18px rgba(0,0,0,.18) !important; transform: translateY(-2px); }
-    .t-card.p-glass { background: rgba(255,255,255,.55) !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.8) !important; }
-    .t-card.p-neon { border: 1px solid #22d3ee !important; box-shadow: 0 0 12px rgba(34,211,238,.55) !important; }
-    .t-card.p-emboss { box-shadow: inset 2px 2px 5px rgba(0,0,0,.08), inset -2px -2px 5px rgba(255,255,255,.9) !important; }
+  function applyDisplayStyles() {
+    const st = state.ui.styles || { name: '3d', card: '3d', hist: '3d', num: '3d', sec: 'flat' };
+    const r = document.documentElement.style;
+    r.setProperty('--st-name-sh', st.name === '3d' ? '0 2px 3px rgba(0,0,0,.22), 0 1px 0 rgba(255,255,255,.6)' : 'none');
+    r.setProperty('--st-name-tf', st.name === '3d' ? 'translateY(-1px)' : 'none');
+    r.setProperty('--st-card-sh', st.card === '3d' ? '0 6px 14px -4px rgba(15,23,42,.22), 0 2px 4px -1px rgba(15,23,42,.12), inset 0 1px 0 rgba(255,255,255,.8)' : '0 1px 2px rgba(0,0,0,.04)');
+    r.setProperty('--st-card-bd', st.card === '3d' ? '1px solid rgba(15,23,42,.08)' : '1px solid #e5e7eb');
+    r.setProperty('--st-hist-sh', st.hist === '3d' ? '0 3px 6px -2px rgba(15,23,42,.18), inset 0 1px 0 rgba(255,255,255,.7)' : 'none');
+    r.setProperty('--st-hist-br', st.hist === '3d' ? '12px' : '6px');
+    r.setProperty('--st-num-sh', st.num === '3d' ? '0 1px 2px rgba(0,0,0,.25)' : 'none');
+    r.setProperty('--st-sec-sh', st.sec === '3d' ? '0 3px 6px rgba(15,23,42,.16), inset 0 1px 0 rgba(255,255,255,.7)' : 'none');
+    r.setProperty('--st-sec-br', st.sec === '3d' ? '14px' : '6px');
+  }
+  const _applyTheme4 = applyTheme;
+  applyTheme = function () { _applyTheme4(); applyDisplayStyles(); };
 
-    .t-hist.p-3d { box-shadow: 0 4px 0 rgba(0,0,0,.12), 0 6px 10px rgba(0,0,0,.12); }
-    .t-hist.p-glass { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background-color: rgba(255,255,255,.5) !important; }
-    .t-hist.p-neon { box-shadow: 0 0 8px rgba(168,85,247,.5); border-color: #a855f7 !important; }
-    .t-hist.p-emboss { box-shadow: inset 1px 1px 3px rgba(0,0,0,.08), inset -1px -1px 3px rgba(255,255,255,.9); }
-
-    .t-num.p-3d { display: inline-block; padding: 2px 8px; border-radius: 8px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
-    .t-num.p-glass { display: inline-block; padding: 2px 8px; border-radius: 8px; background: rgba(255,255,255,.5); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-    .t-num.p-neon { text-shadow: 0 0 6px currentColor; }
-    .t-num.p-emboss { display: inline-block; padding: 2px 8px; border-radius: 8px; box-shadow: inset 1px 1px 2px rgba(0,0,0,.1), inset -1px -1px 2px rgba(255,255,255,.9); }
-
-    .t-sec.p-3d { box-shadow: 0 3px 0 rgba(0,0,0,.2); }
-    .t-sec.p-glass { background: rgba(255,255,255,.5) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-    .t-sec.p-neon { box-shadow: 0 0 8px rgba(34,211,238,.6); border-color: #22d3ee !important; }
-    .t-sec.p-emboss { box-shadow: inset 1px 1px 3px rgba(0,0,0,.1); }
-
-    .t-name { display: inline-block; padding: 4px 12px; border-radius: 12px; font-weight: bold; font-size: 14px; }
-    .t-name.p-3d, .t-name.p-flat { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
-    .t-name.p-glass { background: rgba(255,255,255,.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.7); color: #111827; }
-    .t-name.p-neon { background: transparent; border: 2px solid currentColor; text-shadow: 0 0 8px currentColor; }
-    .t-name.p-emboss { background: #e5e7eb; color: #111827; box-shadow: inset 2px 2px 4px rgba(0,0,0,.12), inset -2px -2px 4px rgba(255,255,255,.9); }
+  const styleCss = document.createElement('style');
+  styleCss.textContent = `
+    .card { box-shadow: var(--st-card-sh) !important; border: var(--st-card-bd); }
+    .history-item { box-shadow: var(--st-hist-sh) !important; border-radius: var(--st-hist-br) !important; }
+    .sec-chip { box-shadow: var(--st-sec-sh) !important; border-radius: var(--st-sec-br) !important; }
+    .name-3d, .rent-big-name { text-shadow: var(--st-name-sh) !important; transform: var(--st-name-tf); }
+    .rent-line-amount, .rent-grand-total-row, #ddCustomerBalance { text-shadow: var(--st-num-sh); }
   `;
-  document.head.appendChild(presetStyle);
+  document.head.appendChild(styleCss);
 
-  const searchBoxEl = document.getElementById('searchBox');
-  searchBoxEl.parentElement.style.position = 'relative';
-  searchBoxEl.style.paddingLeft = '40px';
-  searchBoxEl.insertAdjacentHTML('afterend', `<button id="sbClear" type="button" title="مسح البحث" style="position:absolute; left:22px; top:50%; transform:translateY(-50%); background:#dc2626; color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-size:15px; font-weight:bold; cursor:pointer; display:none; line-height:1;">×</button>`);
-  document.getElementById('sbClear').onclick = function () {
-    searchBoxEl.value = '';
-    render();
-    searchBoxEl.focus();
-  };
-
-  renderDebtHistoryList = function (d) {
-    const hist = d.history || [];
-    const S = styles();
-    const fmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    return hist.map((h, idx) => {
-      const after = hist.slice(idx).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-      const isPay = Number(h.amount) < 0;
-      const title = (h.note && String(h.note).trim()) ? String(h.note).trim() : 'بدون تفاصيل';
-      const seq = hist.length - 1 - idx;
-      let style = '';
-      if (h.bgColor && h.bgColor !== '#ffffff') {
-        style += `background:${h.bgColor}; border:1px solid #cbd5e1;`;
-      } else if (state.ui.altColors !== false) {
-        const pal = seq % 2 === 0
-          ? { bg: '#dcfce7', bd: '#86efac', tx: '#14532d' }
-          : { bg: '#dbeafe', bd: '#93c5fd', tx: '#1e3a8a' };
-        style += `background:${pal.bg}; border:1px solid ${pal.bd};`;
-        if (!h.textColor) style += `color:${pal.tx};`;
-      }
-      if (h.textColor) style += `color:${h.textColor};`;
-      return `<div class="history-item t-hist p-${S.hist}" style="${style}" onclick="openEditHistory(${d.id}, ${idx})">
-        <div style="flex:1; min-width:0;">
-          <div class="hist-title">${e2(title)}</div>
-          <div style="font-size:10px; margin-top:2px;"><span style="color:#6b7280;">${e2(h.type || '')}</span> · <span class="dt-txt">${e2(formatHistoryDateTime12(h.date))}</span></div>
-        </div>
-        <div style="text-align:left; white-space:nowrap; margin-right:6px;">
-          <div style="font-weight:bold; color:${isPay ? '#dc2626' : '#2563eb'};">${isPay ? '' : '+'}${fmt(h.amount)} د.ع</div>
-          <div style="font-size:10px; color:#6b7280;">الرصيد: ${fmt(after)}</div>
-        </div>
-      </div>`;
-    }).join('');
-  };
-
-  decorateDebtNames = function (area) {
-    const S = styles();
-    area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
-      const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
-      const d = m ? state.debts.find(x => x.id === Number(m[1])) : null;
-      const nameEl = card.querySelector('.clickable-name');
-      if (!d || !nameEl) return;
-      const color = d.tagColor || '#1d4ed8';
-      const span = document.createElement('span');
-      span.className = 't-name p-' + S.names;
-      span.textContent = (d.tagEmoji ? d.tagEmoji + ' ' : '') + d.name;
-      if (S.names === '3d') {
-        span.style.background = `linear-gradient(160deg, ${shade(color, 0.25)} 0%, ${color} 55%, ${shade(color, -0.25)} 100%)`;
-        span.style.boxShadow = `0 4px 0 ${shade(color, -0.4)}, 0 6px 12px rgba(0,0,0,.25)`;
-      } else if (S.names === 'flat') {
-        span.style.background = color;
-      } else if (S.names === 'neon') {
-        span.style.color = color;
-        span.style.borderColor = color;
-      }
-      nameEl.replaceWith(span);
-    });
-  };
-
-  function renameSearchLabels(area) {
-    area.querySelectorAll('[onclick^="openDebtDetail("] .clickable-name').forEach(el => {
-      if (el.textContent.startsWith('مدين:')) el.textContent = el.textContent.replace('مدين:', 'عليه:');
-    });
-  }
-
-  function tagStyles(area, q) {
-    const S = styles();
-    area.querySelectorAll('[onclick^="openDebtDetail("],[onclick^="openItemModal("],[onclick^="openRentDetailModal("]').forEach(card => {
-      if (card.classList.contains('card')) card.classList.add('t-card', 'p-' + S.cards);
-    });
-    area.querySelectorAll('.sec-chip').forEach(c => c.classList.add('t-sec', 'p-' + S.sections));
-    if (!q) {
-      area.querySelectorAll('[onclick^="openDebtDetail("]').forEach(card => {
-        card.querySelectorAll('span[style*="font-size:11px"], div[style*="var(--price-color)"]').forEach(el => {
-          el.classList.add('t-num', 'p-' + S.nums);
-        });
-      });
-    }
-  }
-
-  function applyAltDebtColors(area) {
-    if (state.ui.altColors === false) return;
-    const cards = Array.from(area.querySelectorAll('[onclick^="openDebtDetail("]'));
-    const total = cards.length;
-    cards.forEach((card, idx) => {
-      const m = (card.getAttribute('onclick') || '').match(/\((\d+)\)/);
-      const d = m ? state.debts.find(x => x.id === Number(m[1])) : null;
-      if (d && d.cardColor && d.cardColor !== '#ffffff') return;
-      const seq = total - 1 - idx;
-      const pal = seq % 2 === 0
-        ? { bg: '#dcfce7', bd: '#16a34a', tx: '#14532d' }
-        : { bg: '#dbeafe', bd: '#2563eb', tx: '#1e3a8a' };
-      card.style.background = pal.bg;
-      card.style.borderRight = `4px solid ${pal.bd}`;
-      if (!d || !d.textColor || d.textColor === '#111827') card.style.color = pal.tx;
-    });
-  }
-
-  postRenderEnhance = function () {
-    const area = document.getElementById('mainContent');
-    if (!area) return;
-    const q = searchBoxEl.value.trim();
-    const clr = document.getElementById('sbClear');
-    if (clr) clr.style.display = q ? 'block' : 'none';
-    if (q) {
-      addSearchDeleteButtons(area);
-      renameSearchLabels(area);
-    } else if (currentTab === 'debts') {
-      decorateDebtNames(area);
-      applyAltDebtColors(area);
-    }
-    tagStyles(area, q);
-  };
-
-  function presetSelect(id, cur) {
-    const opts = Object.entries(PRESET_LABELS).map(([k, v]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${v}</option>`).join('');
-    return `<select id="${id}" class="form-control">${opts}</select>`;
-  }
-
-  function buildStyleCard() {
-    const S = styles();
+  function buildStylesCard() {
+    const st = state.ui.styles || { name: '3d', card: '3d', hist: '3d', num: '3d', sec: 'flat' };
+    const sel = (id, lbl, val) => `
+      <label style="font-size:11px;">${lbl}
+        <select id="${id}" class="form-control">
+          <option value="3d" ${val === '3d' ? 'selected' : ''}>ثلاثي الأبعاد (3D)</option>
+          <option value="flat" ${val === 'flat' ? 'selected' : ''}>مسطّح (عادي)</option>
+        </select>
+      </label>`;
     return `
-      <div id="uiStyleCard" class="card" style="cursor:default; border:1px solid #c4b5fd;">
-        <b style="font-size:14px;">✨ صيغ العرض والألوان التبادلية</b>
-        <div class="switch-row" style="margin-top:10px;">
-          <label for="uiAltColors" style="margin:0; cursor:pointer;">🎨 تلوين تبادلي للديون وحركاتها (أخضر / أزرق)</label>
-          <input type="checkbox" id="uiAltColors" ${state.ui.altColors !== false ? 'checked' : ''}>
+      <div id="stylesCard" class="card" style="cursor:default; border:1px solid #ddd6fe;">
+        <b style="font-size:14px;">✨ صيغة العرض (3D / مسطّح)</b>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+          ${sel('stName', 'الأسماء', st.name)}
+          ${sel('stCard', 'البطاقات', st.card)}
+          ${sel('stHist', 'سجل الحركات', st.hist)}
+          ${sel('stNum', 'الأرقام والمبالغ', st.num)}
+          ${sel('stSec', 'أزرار الأقسام', st.sec)}
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div class="form-group"><label>أسماء الزبائن</label>${presetSelect('stNames', S.names)}</div>
-          <div class="form-group"><label>بطاقات العملاء</label>${presetSelect('stCards', S.cards)}</div>
-          <div class="form-group"><label>حركات الحساب</label>${presetSelect('stHist', S.hist)}</div>
-          <div class="form-group"><label>الأرقام والهواتف</label>${presetSelect('stNums', S.nums)}</div>
-          <div class="form-group"><label>أزرار الأقسام</label>${presetSelect('stSec', S.sections)}</div>
-        </div>
-        <button class="btn btn-green" style="width:100%;" onclick="smartSaveUI()">💾 حفظ الصيغ والمظهر</button>
+        <button class="btn btn-blue" style="width:100%; margin-top:8px;" onclick="saveStyles()">حفظ صيغة العرض</button>
       </div>`;
   }
 
-  const _injectUI3 = injectUICard;
-  injectUICard = function () {
-    _injectUI3();
-    const area = document.getElementById('mainContent');
-    const old = document.getElementById('uiStyleCard');
-    if (old) old.remove();
-    if (!area || currentTab !== 'reports' || searchBoxEl.value.trim()) return;
-    const after = document.getElementById('uiSizeCard') || document.getElementById('uiCard');
-    if (after) after.insertAdjacentHTML('afterend', buildStyleCard());
-    else area.insertAdjacentHTML('afterbegin', buildStyleCard());
-  };
-
-  const _saveUI3 = window.smartSaveUI;
-  window.smartSaveUI = function () {
-    const g = (id, def) => { const el = document.getElementById(id); return el ? el.value : def; };
-    const prevS = styles();
-    const prevAlt = state.ui.altColors !== false;
-    _saveUI3();
-    state.ui.altColors = document.getElementById('uiAltColors') ? document.getElementById('uiAltColors').checked : prevAlt;
+  window.saveStyles = function () {
+    const g = id => document.getElementById(id).value;
     state.ui.styles = {
-      names: g('stNames', prevS.names),
-      cards: g('stCards', prevS.cards),
-      hist: g('stHist', prevS.hist),
-      nums: g('stNums', prevS.nums),
-      sections: g('stSec', prevS.sections)
+      name: g('stName'), card: g('stCard'), hist: g('stHist'), num: g('stNum'), sec: g('stSec')
     };
     save();
     render();
+    alert('تم حفظ صيغة العرض.');
   };
 
-  const _resetUI2 = window.smartResetUI;
-  window.smartResetUI = function () {
-    _resetUI2();
-    state.ui.styles = Object.assign({}, STYLE_DEFAULTS);
-    state.ui.altColors = true;
+  function buildColorsCard() {
+    const u = state.ui;
+    const ctc = u.cardTypeColors || {};
+    const sh = u.searchHighlight || {};
+    const clr = (id, lbl, val) => `<div class="form-group" style="margin-bottom:6px;"><label style="font-size:11px;">${lbl}</label><input type="color" id="${id}" class="form-control" value="${val}" style="height:36px; padding:2px;"></div>`;
+    return `
+      <div id="colorsCard" class="card" style="cursor:default; border:1px solid #fed7aa;">
+        <b style="font-size:14px;">🎨 الألوان التفصيلية</b>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          ${clr('colTop1', 'شريط علوي (بداية)', u.topStart || u.accentColor)}
+          ${clr('colTop2', 'شريط علوي (وسط)', u.topMid || '#F2B21B')}
+          ${clr('colTop3', 'شريط علوي (نهاية)', u.topEnd || u.mainColor)}
+          ${clr('colNav', 'الشريط السفلي', u.bottomBarColor || '#ffffff')}
+          ${clr('colText', 'النص العام', u.generalTextColor || '#1f2937')}
+          ${clr('colDefCard', 'لون البطاقة الافتراضي', u.defaultCardColor || '#ffffff')}
+          ${clr('colItemBg', 'بطاقة الصنف', ctc.itemBg || '#ecfeff')}
+          ${clr('colItemFg', 'نص بطاقة الصنف', ctc.itemFg || '#111827')}
+          ${clr('colDebtBg', 'بطاقة الدين', ctc.debtBg || '#fef9c3')}
+          ${clr('colDebtFg', 'نص بطاقة الدين', ctc.debtFg || '#111827')}
+          ${clr('colRentBg', 'بطاقة الإيجار', ctc.rentBg || '#ffffff')}
+          ${clr('colRentFg', 'نص بطاقة الإيجار', ctc.rentFg || '#111827')}
+          ${clr('colPair1', 'حركة فردية (خلفية)', u.altPairBg1 || '#eff6ff')}
+          ${clr('colPair1Fg', 'حركة فردية (خط)', u.altPairFg1 || '#1e3a8a')}
+          ${clr('colPair2', 'حركة زوجية (خلفية)', u.altPairBg2 || '#f0fdf4')}
+          ${clr('colPair2Fg', 'حركة زوجية (خط)', u.altPairFg2 || '#065f46')}
+          ${clr('colShChar', 'حرف البحث (لون)', sh.charColor || '#dc2626')}
+          ${clr('colShWord', 'كلمة البحث (لون)', sh.wordColor || '#059669')}
+        </div>
+        <div class="form-group" style="margin-top:6px;">
+          <label style="font-size:11px;">حجم كلمة البحث (px)</label>
+          <input type="number" id="colShWordSize" class="form-control" min="12" max="32" value="${sh.wordSize || 18}">
+        </div>
+        <div class="switch-row">
+          <label for="colAltOn" style="margin:0; cursor:pointer;">تناوب ألوان الحركات (فردي/زوجي)</label>
+          <input type="checkbox" id="colAltOn" ${u.histAltGreenBlue !== false ? 'checked' : ''}>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-green" style="flex:1;" onclick="saveDetailedColors()">حفظ الألوان</button>
+          <button class="btn btn-gray" style="flex:1;" onclick="smartResetUI()">استعادة الافتراضي</button>
+        </div>
+      </div>`;
+  }
+
+  window.saveDetailedColors = function () {
+    const g = id => document.getElementById(id).value;
+    state.ui.topStart = g('colTop1');
+    state.ui.topMid = g('colTop2');
+    state.ui.topEnd = g('colTop3');
+    state.ui.bottomBarColor = g('colNav');
+    state.ui.generalTextColor = g('colText');
+    state.ui.defaultCardColor = g('colDefCard');
+    state.ui.cardTypeColors = {
+      itemBg: g('colItemBg'), itemFg: g('colItemFg'),
+      debtBg: g('colDebtBg'), debtFg: g('colDebtFg'),
+      rentBg: g('colRentBg'), rentFg: g('colRentFg')
+    };
+    state.ui.altPairBg1 = g('colPair1');
+    state.ui.altPairFg1 = g('colPair1Fg');
+    state.ui.altPairBg2 = g('colPair2');
+    state.ui.altPairFg2 = g('colPair2Fg');
+    state.ui.searchHighlight = {
+      charColor: g('colShChar'),
+      wordColor: g('colShWord'),
+      wordSize: Math.min(32, Math.max(12, parseInt(document.getElementById('colShWordSize').value, 10) || 18))
+    };
+    state.ui.histAltGreenBlue = document.getElementById('colAltOn').checked;
     save();
     render();
+    alert('تم حفظ الألوان التفصيلية.');
   };
 
-  const _r1 = render;
-  render = function () { _r1(); injectPanel(); injectUICard(); };
+  function applyCardTypeColors(area) {
+    const ctc = (state.ui && state.ui.cardTypeColors) || {};
+    const defBg = (state.ui && state.ui.defaultCardColor) || '#ffffff';
+    area.querySelectorAll('.card').forEach(card => {
+      if (card.id === 'uiCard' || card.id === 'sizesCard' || card.id === 'stylesCard' || card.id === 'colorsCard') return;
+      const oc = card.getAttribute('onclick') || '';
+      if (oc.includes('openItemModal(')) {
+        const m = oc.match(/\((\d+)\)/);
+        const it = m && state.items.find(x => x.id === Number(m[1]));
+        if ((!it || !it.cardColor || it.cardColor === '#ffffff') && ctc.itemBg) card.style.background = ctc.itemBg;
+        if ((!it || !it.textColor || it.textColor === '#111827') && ctc.itemFg) card.style.color = ctc.itemFg;
+      } else if (oc.includes('openDebtDetail(')) {
+        const m = oc.match(/\((\d+)\)/);
+        const d = m && state.debts.find(x => x.id === Number(m[1]));
+        if ((!d || !d.cardColor || d.cardColor === '#ffffff') && ctc.debtBg) card.style.background = ctc.debtBg;
+        if ((!d || !d.textColor || d.textColor === '#111827') && ctc.debtFg) card.style.color = ctc.debtFg;
+      } else if (oc.includes('openRentDetailModal(')) {
+        const m = oc.match(/\((\d+)\)/);
+        const r = m && state.rents.find(x => x.id === Number(m[1]));
+        if ((!r || !r.cardColor || r.cardColor === '#ffffff') && ctc.rentBg) card.style.background = ctc.rentBg;
+        if ((!r || !r.textColor || r.textColor === '#111827') && ctc.rentFg) card.style.color = ctc.rentFg;
+      } else if (!card.style.background && defBg !== '#ffffff') {
+        card.style.background = defBg;
+      }
+    });
+  }
+
+  function highlightMatches(area, q) {
+    const query = String(q || '').trim();
+    if (!query) return;
+    const words = query.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
+    const chars = Array.from(new Set(Array.from(query).filter(ch => !/\s/.test(ch))));
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const wordRe = words.length ? new RegExp(`(${words.map(esc).join('|')})`, 'gi') : null;
+    const charRe = chars.length ? new RegExp(`(${chars.map(esc).join('|')})`, 'gi') : null;
+
+    const walk = node => {
+      if (node.nodeType === 3) {
+        const txt = node.nodeValue;
+        if (!txt || !txt.trim()) return;
+        const pEl = node.parentElement;
+        if (!pEl || pEl.closest('script,style,input,textarea,select,button,.sh-word,.sh-char')) return;
+        if ((wordRe && wordRe.test(txt)) || (charRe && charRe.test(txt))) {
+          if (wordRe) wordRe.lastIndex = 0;
+          if (charRe) charRe.lastIndex = 0;
+          const span = document.createElement('span');
+          let html = e2(txt);
+          if (wordRe) html = html.replace(wordRe, m => `<span class="sh-word">${m}</span>`);
+          if (charRe) {
+            html = html.replace(/(<[^>]+>)|([^<]+)/g, (full, tag, part) => tag ? tag : part.replace(charRe, m => `<span class="sh-char">${m}</span>`));
+          }
+          span.innerHTML = html;
+          node.replaceWith(span);
+        }
+      } else if (node.nodeType === 1 && !node.closest('script,style,input,textarea,select,button')) {
+        Array.from(node.childNodes).forEach(walk);
+      }
+    };
+    walk(area);
+  }
+
+  applyDisplayStyles();
+
+  const _render = render;
+  render = function () {
+    _render();
+    injectPanel();
+    injectUICard();
+    const area = document.getElementById('mainContent');
+    if (area) {
+      if (currentTab === 'reports' && !document.getElementById('searchBox').value.trim()) {
+        area.insertAdjacentHTML('afterbegin', buildStylesCard() + buildColorsCard() + buildSizesCard());
+      }
+      applyCardTypeColors(area);
+      applyNameTags(area);
+      removeAllQuickDeleteMarks(area);
+      const q = (document.getElementById('searchBox') && document.getElementById('searchBox').value) || '';
+      highlightMatches(area, q);
+    }
+  };
   render();
 })();
 </script>
